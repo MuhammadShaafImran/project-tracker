@@ -12,3 +12,6 @@ prisma/dev.db-journal
 .DS_Store
 tsconfig.tsbuildinfo
 /public/sw.js.map
+
+# local visual QA screenshots
+/audit

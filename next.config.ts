@@ -1,11 +1,15 @@
 import type { NextConfig } from "next";
 
+// The cloud preview proxies requests through a public hostname, which would
+// otherwise fail the Server Action origin check. Only an explicitly configured
+// host is trusted, plus localhost for local development.
+const previewHost = process.env.PREVIEW_HOSTNAME?.trim();
+
 const nextConfig: NextConfig = {
-  // Server actions only ever receive same-origin submissions; the explicit
-  // allow-list also covers the cloud preview host used during development.
   experimental: {
     serverActions: {
       bodySizeLimit: "2mb",
+      allowedOrigins: ["localhost:3000", ...(previewHost ? [previewHost] : [])],
     },
   },
   async headers() {

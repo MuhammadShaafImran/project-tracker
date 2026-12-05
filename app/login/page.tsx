@@ -17,7 +17,7 @@ export default async function LoginPage() {
           <span className="brand-mark">
             <LogoMark size={18} />
           </span>
-          <span>
+          <span className="brand-text">
             <span className="brand-name">Intern Platform</span>
             <span className="brand-sub">Programme workspace</span>
           </span>
@@ -47,6 +47,16 @@ export default async function LoginPage() {
 
       <main className="auth-main">
         <div className="auth-card">
+          {/* The aside carries the brand on wide screens; phones need it inline. */}
+          <div className="auth-brand">
+            <span className="brand-mark">
+              <LogoMark size={18} />
+            </span>
+            <span className="brand-text">
+              <span className="brand-name">Intern Platform</span>
+              <span className="brand-sub">Programme workspace</span>
+            </span>
+          </div>
           <h2 className="page-title" style={{ fontSize: 28, letterSpacing: "-1px" }}>
             Sign in
           </h2>
