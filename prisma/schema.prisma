@@ -1,0 +1,211 @@
+// Intern & Project Management Platform — data model.
+// SQLite is the zero-config development database; to run on PostgreSQL change
+// `provider` to "postgresql" and point DATABASE_URL at the instance.
+// String columns hold the enums declared in lib/constants.ts because SQLite has
+// no native enum type.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  role         String   @default("INTERN") // HR | LEAD | INTERN | CEO
+  passwordHash String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  internProfile InternProfile? @relation("InternUser")
+  mentoring     InternProfile[] @relation("Mentor")
+  ledProjects   Project[]       @relation("ProjectLead")
+  leaveReviewed LeaveRequest[]  @relation("LeaveReviewer")
+  givenReviews  PerformanceReview[] @relation("Reviewer")
+  notifications Notification[]
+}
+
+model InternProfile {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  joiningDate      DateTime
+  completionDate   DateTime?
+  hoursPerWeek     Int       @default(40)
+  engagement       String    @default("FULL_TIME") // FULL_TIME | PART_TIME
+  paid             Boolean   @default(false)
+  university       String?
+  degree           String?
+  phone            String?
+  skills           String? // comma separated
+  mentorId         String?
+  emergencyContact String?
+  status           String    @default("ACTIVE") // ACTIVE | COMPLETED | TERMINATED
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user         User                @relation("InternUser", fields: [userId], references: [id], onDelete: Cascade)
+  mentor       User?               @relation("Mentor", fields: [mentorId], references: [id])
+  assignments  ProjectAssignment[]
+  assignedTasks Task[]
+  attendance   AttendanceRecord[]
+  leaveRequests LeaveRequest[]
+  reviews      PerformanceReview[]
+
+  @@index([status])
+  @@index([mentorId])
+}
+
+model Project {
+  id               String    @id @default(cuid())
+  title            String
+  description      String?
+  nature           String    @default("DEVELOPMENT") // RESEARCH | DEVELOPMENT
+  type             String    @default("INDEPENDENT") // INDEPENDENT | SHARED
+  leadId           String
+  startDate        DateTime
+  expectedEndDate  DateTime
+  actualEndDate    DateTime?
+  status           String    @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | ON_HOLD | COMPLETED
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  lead        User                @relation("ProjectLead", fields: [leadId], references: [id])
+  assignments ProjectAssignment[]
+  milestones  Milestone[]
+  tasks       Task[]
+
+  @@index([leadId])
+  @@index([status])
+}
+
+model ProjectAssignment {
+  id         String   @id @default(cuid())
+  projectId  String
+  internId   String
+  assignedAt DateTime @default(now())
+
+  project Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  intern  InternProfile @relation(fields: [internId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, internId])
+  @@index([internId])
+}
+
+model Milestone {
+  id          String    @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  dueDate     DateTime?
+  position    Int       @default(0)
+  status      String    @default("TODO") // TODO | IN_PROGRESS | BLOCKED | DONE
+  createdAt   DateTime  @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   Task[]
+
+  @@index([projectId])
+}
+
+model Task {
+  id           String    @id @default(cuid())
+  projectId    String
+  milestoneId  String?
+  title        String
+  description  String?
+  assigneeId   String?
+  dueDate      DateTime?
+  status       String    @default("TODO") // TODO | IN_PROGRESS | BLOCKED | DONE
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  project   Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  milestone Milestone?     @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  assignee  InternProfile? @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([assigneeId])
+  @@index([status])
+}
+
+model AttendanceRecord {
+  id              String    @id @default(cuid())
+  internId        String
+  date            DateTime // midnight UTC of the attendance day
+  checkIn         DateTime?
+  checkOut        DateTime?
+  status          String    @default("PRESENT") // PRESENT | ABSENT | LEAVE
+  note            String?
+  missedCheckout  Boolean   @default(false)
+  correctedBy     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  intern InternProfile @relation(fields: [internId], references: [id], onDelete: Cascade)
+
+  @@unique([internId, date])
+  @@index([date])
+}
+
+model LeaveRequest {
+  id          String    @id @default(cuid())
+  internId    String
+  startDate   DateTime
+  endDate     DateTime
+  days        Int       @default(1)
+  reason      String
+  status      String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewerId  String?
+  reviewedAt  DateTime?
+  reviewNote  String?
+  createdAt   DateTime  @default(now())
+
+  intern   InternProfile @relation(fields: [internId], references: [id], onDelete: Cascade)
+  reviewer User?         @relation("LeaveReviewer", fields: [reviewerId], references: [id])
+
+  @@index([internId])
+  @@index([status])
+}
+
+model PerformanceReview {
+  id            String   @id @default(cuid())
+  internId      String
+  reviewerId    String
+  period        String   @default("MONTHLY") // MONTHLY | COMPLETION
+  periodLabel   String
+  quality       Int
+  timeliness    Int
+  communication Int
+  initiative    Int
+  attendance    Int
+  comment       String?
+  isFinal       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  intern   InternProfile @relation(fields: [internId], references: [id], onDelete: Cascade)
+  reviewer User          @relation("Reviewer", fields: [reviewerId], references: [id])
+
+  @@index([internId])
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  userId      String
+  type        String // TASK_DUE_SOON | TASK_OVERDUE | PROJECT_OVERDUE | INTERNSHIP_ENDING | ATTENDANCE_MISSING | LEAVE_SUBMITTED | LEAVE_DECIDED
+  title       String
+  body        String
+  readAt      DateTime?
+  channelSent Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}

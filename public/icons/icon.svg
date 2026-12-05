@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Intern Platform">
+  <rect width="512" height="512" rx="112" fill="#000000"/>
+  <path d="M150 370V142h63l112 148V142h61v228h-63L211 222v148h-61Z" fill="#FFFFFF"/>
+  <circle cx="356" cy="358" r="26" fill="#0075DE"/>
+</svg>
