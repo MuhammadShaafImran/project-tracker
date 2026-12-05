@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+build
+dist
+.env
+.env.local
+*.log
+prisma/dev.db
+prisma/dev.db-journal
+.next/
+.DS_Store
+tsconfig.tsbuildinfo
+/public/sw.js.map
