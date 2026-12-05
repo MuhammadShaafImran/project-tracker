@@ -356,7 +356,7 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
         <section>
           <SectionHead title="Attendance this week" description={`Week of ${formatDate(weekStart)}.`} />
           <div className="card">
-            <div className="grid-stats" style={{ gap: 20 }}>
+            <div className="grid-stats" style={{ gap: 20, gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))" }}>
               <div>
                 <p className="eyebrow">Checked in today</p>
                 <p className="metric" style={{ margin: "6px 0 0", fontSize: 32 }}>

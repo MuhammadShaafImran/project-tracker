@@ -129,6 +129,12 @@ button {
   place-items: center;
 }
 
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .brand-name {
   font-size: 14px;
   font-weight: 600;
@@ -546,7 +552,18 @@ button {
 .grid-stats {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+@media (max-width: 640px) {
+  .grid-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* A lone trailing stat keeps the full width instead of half an empty row. */
+  .grid-stats > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .stack {
@@ -936,6 +953,7 @@ table.data .cell-strong {
 
 table.data .cell-num {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1084,6 +1102,19 @@ table.data .cell-num {
 .auth-card {
   width: 100%;
   max-width: 380px;
+}
+
+.auth-brand {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+
+@media (max-width: 900px) {
+  .auth-brand {
+    display: flex;
+  }
 }
 
 .demo-account {
