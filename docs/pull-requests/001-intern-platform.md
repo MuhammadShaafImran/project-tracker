@@ -29,6 +29,13 @@ replaces that with one workspace and one source of truth.
 | 8 | `feat/dashboard` | Role-aware master view and intern home |
 | 9 | `docs/readme-and-templates` | README, PR/issue templates |
 
+### Fixes found during review
+
+| Branch | Fix |
+|---|---|
+| `fix/scope-and-recipients` | CEO no longer sees attendance correction forms; a lead's leave count is scoped to their team; internship-ending alerts now reach project leads |
+| `fix/visual-polish` | Brand lockup stacked instead of running together; stat groups two-up on phones and four-up in the intern column; dates no longer wrap mid-value; the cloud preview host is trusted for server actions |
+
 ## Access matrix enforced
 
 Every page and every server action re-checks `lib/rbac.ts`:
@@ -43,9 +50,10 @@ Every page and every server action re-checks `lib/rbac.ts`:
 - `npm run typecheck` — clean.
 - `npm run build` — succeeds; all application routes compiled.
 - Manual HTTP smoke checks with a real session for HR, lead and intern roles.
+- Browser pass at 1440×900, 768×1024 and 390×844 over the dashboard, interns, intern detail, projects, project detail, tasks, attendance, leave, performance, reports and notifications. The defects it surfaced are fixed in `fix/visual-polish`.
 - `npm run db:seed` — deterministic demo workspace (8 interns, 6 projects, attendance, leave, reviews).
 
-Not verified: cross-browser visual QA, screen reader pass, load testing. See "Follow-ups".
+Not verified: Safari and Firefox rendering, screen reader pass, load testing. See "Follow-ups".
 
 ## Follow-ups (out of scope for v1)
 
