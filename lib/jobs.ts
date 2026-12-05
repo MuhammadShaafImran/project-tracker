@@ -90,11 +90,17 @@ export async function runNotificationScan(now: Date = new Date()): Promise<ScanR
       status: "ACTIVE",
       completionDate: { not: null, lte: in30, gte: today },
     },
-    include: { user: { select: { id: true, name: true } }, mentor: { select: { id: true } } },
+    include: {
+      user: { select: { id: true, name: true } },
+      mentor: { select: { id: true } },
+      assignments: { select: { project: { select: { leadId: true } } } },
+    },
   });
   for (const intern of ending) {
     const recipients = new Set<string>([intern.user.id]);
     if (intern.mentorId) recipients.add(intern.mentorId);
+    // HR and every project lead the intern works with hear about the ending.
+    for (const assignment of intern.assignments) recipients.add(assignment.project.leadId);
     for (const hr of hrUsers) recipients.add(hr.id);
     for (const userId of recipients) {
       await notify({

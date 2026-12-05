@@ -69,6 +69,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
 
   const totals = summariseAttendance(records);
   const missingCheckouts = records.filter((record) => record.missedCheckout || (record.checkIn && !record.checkOut));
+  // The CEO is read-only; only HR and project leads may correct a record.
+  const canCorrect = user.role === "HR" || user.role === "LEAD";
 
   return (
     <div className="stack">
@@ -185,6 +187,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
                           {flagged ? <Badge tone="warning">Missed check-out</Badge> : <span className="list-meta">—</span>}
                         </td>
                         <td>
+                          {canCorrect ? (
                           <details>
                             <summary className="text-xs" style={{ cursor: "pointer", color: "var(--color-primary-link)" }}>
                               Edit
@@ -218,6 +221,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
                               </button>
                             </form>
                           </details>
+                          ) : (
+                            <span className="list-meta">—</span>
+                          )}
                         </td>
                       </tr>
                     );

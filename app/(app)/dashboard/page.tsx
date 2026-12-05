@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { scopedInternIds } from "@/lib/rbac";
 import { internRoster, projectBoard, startOfWeek, summariseAttendance } from "@/lib/data";
 import { computeProgress, nextSteps, projectSchedule } from "@/lib/progress";
 import { Badge, Empty, ProgressRow, SectionHead, Stat } from "@/components/ui";
@@ -74,7 +75,10 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
         })
       : [];
 
-  const pendingLeave = await db.leaveRequest.count({ where: { status: "PENDING" } });
+  const scope = await scopedInternIds(user);
+  const pendingLeave = await db.leaveRequest.count({
+    where: { status: "PENDING", ...(scope === "all" ? {} : { internId: { in: scope } }) },
+  });
   const activeInterns = roster.filter((intern) => intern.status === "ACTIVE");
   const paid = roster.filter((intern) => intern.paid).length;
   const unpaid = roster.length - paid;
