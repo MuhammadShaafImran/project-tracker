@@ -497,7 +497,7 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
         )}
       </section>
 
-      <div style={{ display: "grid", gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
+      <div style={{ display: "grid", gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
         <section className="card">
           <SectionHead title="Next steps" description="Upcoming tasks and milestones by due date." />
           {pipeline.length === 0 ? (

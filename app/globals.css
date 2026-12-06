@@ -381,6 +381,8 @@ button {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
   box-shadow: none;
+  /* Leave room for the active dot drawn by ::after. */
+  margin-right: 10px;
 }
 
 .sidebar-footer {
@@ -434,6 +436,38 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.topbar-user {
+  gap: 9px;
+  padding-right: 14px;
+}
+
+.topbar-user-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    gap: 10px;
+  }
+  .topbar-crumbs {
+    flex: 1 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .topbar-actions {
+    gap: 6px;
+  }
+  .topbar-user {
+    padding-right: 5px;
+  }
+  /* The full name and role do not fit beside the crumbs; the avatar carries identity. */
+  .topbar-user-text {
+    display: none;
+  }
 }
 
 .app-content {
@@ -1362,11 +1396,35 @@ button {
    Tables
 --------------------------------------------------------------------------- */
 .table-wrap {
+  position: relative;
   border: 1px solid rgba(233, 227, 245, 0.9);
   border-radius: var(--radius-md);
   overflow: hidden;
   background: #fff;
   box-shadow: var(--shadow-card);
+}
+
+/* Phones: wide tables scroll sideways, so fade the cut edge as a scroll cue. */
+@media (max-width: 700px) {
+  .table-wrap::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.94));
+  }
+  .table-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  table.data th,
+  table.data td {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
 }
 
 .table-scroll {
