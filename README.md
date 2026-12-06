@@ -29,14 +29,18 @@ Requires Node 20+ (developed on Node 24) and npm.
 ```bash
 cp .env.example .env          # then set AUTH_SECRET
 npm install
-npm run db:push               # create the SQLite schema
+npm run db:push               # create the schema on DATABASE_URL
 npm run db:seed               # demo workspace: 8 interns, 6 projects
 npm run dev                   # http://localhost:3000
 ```
 
-The development database is SQLite at `prisma/dev.db`. To use PostgreSQL, change the datasource
-`provider` to `"postgresql"` in `prisma/schema.prisma` and point `DATABASE_URL` at the instance;
-the schema is portable (enums are stored as strings).
+The database is PostgreSQL; point `DATABASE_URL` at a Neon branch (or any Postgres instance).
+For a throwaway local database, change the datasource `provider` to `"sqlite"` and use
+`file:./dev.db`; the schema is portable (enums are stored as strings).
+
+Generated completion-report PDFs are also archived in S3-compatible object storage — Neon Object
+Storage in development and deployment. Set the `AWS_*` variables from your Neon branch and the
+bucket name in `S3_BUCKET`; without them the app runs normally and simply does not keep copies.
 
 ### Demo accounts
 
@@ -105,12 +109,14 @@ skips a notification it already created today.
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | yes | SQLite file or PostgreSQL connection string |
+| `DATABASE_URL` | yes | PostgreSQL connection string (Neon branch) |
 | `AUTH_SECRET` | yes in production | HMAC key for session cookies (`openssl rand -hex 32`) |
 | `NEXT_PUBLIC_APP_URL` | no | Public base URL |
 | `CRON_SECRET` | no | Bearer token for the cron endpoint |
 | `SLACK_WEBHOOK_URL` | no | Slack incoming webhook for alerts |
 | `RESEND_API_KEY`, `NOTIFICATION_EMAIL_FROM` | no | Email delivery of alerts |
+| `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | no | Neon Object Storage credentials for the report archive |
+| `S3_BUCKET` | no | Bucket for archived reports (default `intern-platform`) |
 
 ## Production notes
 
