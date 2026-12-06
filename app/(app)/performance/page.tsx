@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { canScoreIntern, scopedInternIds } from "@/lib/rbac";
 import { Badge, Empty, PageHeader, ProgressRow, SectionHead, Stat } from "@/components/ui";
+import { RadarChart } from "@/components/charts";
 import { createReviewAction } from "@/app/actions/reviews";
 import {
   REVIEW_PERIODS,
@@ -15,6 +16,15 @@ import {
 import { formatDate, reviewAverage } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Performance" };
+
+/** Radar axes need one short word per criterion. */
+const SHORT_CRITERION: Record<string, string> = {
+  quality: "Quality",
+  timeliness: "Timeliness",
+  communication: "Communication",
+  initiative: "Initiative",
+  attendance: "Attendance",
+};
 
 export default async function PerformancePage() {
   const user = await requireUser();
@@ -58,21 +68,42 @@ export default async function PerformancePage() {
                 <Badge tone="success">Final</Badge>
               </div>
 
-              <div className="stack-sm" style={{ marginTop: 24 }}>
-                {SCORE_CRITERIA.map((criterion) => (
-                  <div key={criterion.key}>
-                    <div className="row-between" style={{ marginBottom: 6 }}>
-                      <span className="text-sm">{criterion.label}</span>
-                      <span className="text-sm num">{review[criterion.key]}/5</span>
+              <div
+                style={{
+                  display: "grid",
+                  gap: 24,
+                  marginTop: 24,
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  alignItems: "center",
+                }}
+              >
+                <div className="stack-sm">
+                  {SCORE_CRITERIA.map((criterion) => (
+                    <div key={criterion.key}>
+                      <div className="row-between" style={{ marginBottom: 6 }}>
+                        <span className="text-sm">{criterion.label}</span>
+                        <span className="text-sm num">{review[criterion.key]}/5</span>
+                      </div>
+                      <ProgressRow
+                        value={(review[criterion.key] / 5) * 100}
+                        tone={review[criterion.key] >= 4 ? "success" : undefined}
+                      />
                     </div>
-                    <ProgressRow value={(review[criterion.key] / 5) * 100} tone={review[criterion.key] >= 4 ? "success" : undefined} />
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <RadarChart
+                  axes={SCORE_CRITERIA.map((criterion) => ({
+                    label: SHORT_CRITERION[criterion.key],
+                    value: review[criterion.key],
+                  }))}
+                  size={220}
+                  ariaLabel={`Score profile: ${SCORE_CRITERIA.map((criterion) => `${criterion.label} ${review[criterion.key]} of 5`).join(", ")}`}
+                />
               </div>
 
               {review.comment ? (
                 <div className="quote-card" style={{ marginTop: 24 }}>
-                  <p className="serif-quote" style={{ margin: 0, color: "rgba(0,0,0,0.8)" }}>
+                  <p className="serif-quote" style={{ margin: 0, color: "var(--ink-70)" }}>
                     “{review.comment}”
                   </p>
                 </div>
@@ -111,6 +142,13 @@ export default async function PerformancePage() {
   const averages = reviews.map((review) => reviewAverage(review));
   const teamAverage = averages.length > 0 ? averages.reduce((sum, value) => sum + value, 0) / averages.length : 0;
   const finals = reviews.filter((review) => review.isFinal);
+  const criteriaAverages = SCORE_CRITERIA.map((criterion) => ({
+    label: SHORT_CRITERION[criterion.key],
+    value:
+      reviews.length > 0
+        ? Math.round((reviews.reduce((sum, review) => sum + review[criterion.key], 0) / reviews.length) * 10) / 10
+        : 0,
+  }));
 
   return (
     <div className="stack">
@@ -125,6 +163,41 @@ export default async function PerformancePage() {
         <Stat label="Average score" value={teamAverage > 0 ? teamAverage.toFixed(1) : "—"} note="All reviews in scope" />
         <Stat label="Interns scorable" value={scorable.length} />
       </div>
+
+      {reviews.length > 0 ? (
+        <section className="card">
+          <SectionHead
+            title="Score profile"
+            description="Average of every criterion across the reviews in your scope."
+          />
+          <div
+            style={{
+              display: "grid",
+              gap: 24,
+              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+              alignItems: "center",
+            }}
+          >
+            <RadarChart
+              axes={criteriaAverages}
+              size={240}
+              tone="peach"
+              ariaLabel={`Average criteria: ${criteriaAverages.map((item) => `${item.label} ${item.value}`).join(", ")}`}
+            />
+            <div className="stack-sm">
+              {criteriaAverages.map((item) => (
+                <div key={item.label}>
+                  <div className="row-between" style={{ marginBottom: 6 }}>
+                    <span className="text-sm">{item.label}</span>
+                    <span className="text-sm num">{item.value.toFixed(1)}/5</span>
+                  </div>
+                  <ProgressRow value={(item.value / 5) * 100} tone={item.value >= 4 ? "success" : undefined} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {user.role !== "CEO" && scorable.length > 0 ? (
         <section className="card">

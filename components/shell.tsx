@@ -90,10 +90,20 @@ export function Shell({
         ))}
 
         <div className="sidebar-footer">
-          <div className="row" style={{ gap: 8, padding: "0 4px 10px" }}>
+          <div
+            className="row"
+            style={{
+              gap: 10,
+              padding: 10,
+              marginBottom: 8,
+              borderRadius: 16,
+              background: "rgba(91,77,245,0.06)",
+              flexWrap: "nowrap",
+            }}
+          >
             <span className="avatar">{user.initials}</span>
             <span style={{ minWidth: 0 }}>
-              <span className="list-title" style={{ display: "block" }}>
+              <span className="list-title" style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {user.name}
               </span>
               <span className="list-meta">{ROLE_LABEL[user.role]}</span>
@@ -120,12 +130,12 @@ export function Shell({
           </button>
 
           <div className="topbar-crumbs">
-            <Link href="/dashboard" aria-label="Workspace home" style={{ display: "flex", color: "rgba(0,0,0,0.4)" }}>
+            <Link href="/dashboard" aria-label="Workspace home" style={{ display: "flex", color: "var(--ink-40)" }}>
               <Icon name="building" size={15} />
             </Link>
             {crumbs.map((crumb, index) => (
               <span key={`${crumb}-${index}`} className="row" style={{ gap: 8 }}>
-                <span aria-hidden="true" style={{ color: "rgba(0,0,0,0.24)" }}>
+                <span aria-hidden="true" style={{ color: "rgba(23,18,43,0.24)" }}>
                   /
                 </span>
                 {index === crumbs.length - 1 ? <strong>{crumb}</strong> : <span>{crumb}</span>}
@@ -134,29 +144,33 @@ export function Shell({
           </div>
 
           <div className="topbar-actions">
-            <Link href="/notifications" className="btn btn-ghost btn-sm" aria-label="Notifications" style={{ position: "relative" }}>
-              <Icon name="bell" size={16} />
+            <Link href="/notifications" className="chip" aria-label="Notifications" style={{ position: "relative", width: 38, height: 38, justifyContent: "center", padding: 0 }}>
+              <Icon name="bell" size={17} />
               {unread > 0 ? (
                 <span
                   aria-hidden="true"
+                  className="pulse-dot"
                   style={{
                     position: "absolute",
-                    top: 2,
-                    right: 2,
+                    top: 8,
+                    right: 9,
                     width: 7,
                     height: 7,
                     borderRadius: 9999,
-                    background: "#0075DE",
+                    background: "#ff8d6b",
                     border: "1.5px solid #fff",
                   }}
                 />
               ) : null}
             </Link>
-            <span className="chip" style={{ gap: 8 }}>
-              <span className="avatar" style={{ width: 20, height: 20, flexBasis: 20, fontSize: 10, border: 0, background: "#F6F5F4" }}>
+            <span className="chip" style={{ gap: 9, paddingRight: 14 }}>
+              <span className="avatar" style={{ width: 24, height: 24, flexBasis: 24, fontSize: 10 }}>
                 {user.initials}
               </span>
-              <span style={{ fontSize: 12 }}>{ROLE_LABEL[user.role]}</span>
+              <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-90)" }}>{user.name}</span>
+                <span style={{ fontSize: 10.5, color: "var(--color-muted)" }}>{ROLE_LABEL[user.role]}</span>
+              </span>
             </span>
           </div>
         </header>

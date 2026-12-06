@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -6,6 +7,7 @@ import { scopedInternIds } from "@/lib/rbac";
 import { internRoster, projectBoard, startOfWeek, summariseAttendance } from "@/lib/data";
 import { computeProgress, nextSteps, projectSchedule } from "@/lib/progress";
 import { Badge, Empty, ProgressRow, SectionHead, Stat } from "@/components/ui";
+import { AreaChart, BarChart, ChartLegend, DonutChart } from "@/components/charts";
 import { Icon } from "@/components/icons";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { setTaskStatusAction } from "@/app/actions/projects";
@@ -15,7 +17,6 @@ import {
   PROJECT_STATUS_LABEL,
   TASK_STATUSES,
   TASK_STATUS_LABEL,
-  taskStatusTone,
   type InternStatus,
   type ProjectStatus,
 } from "@/lib/constants";
@@ -52,6 +53,15 @@ function todayLabel(): string {
     timeZone: "UTC",
   });
 }
+
+const WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const PROJECT_TONES: Record<string, "violet" | "peach" | "amber" | "mint"> = {
+  NOT_STARTED: "violet",
+  IN_PROGRESS: "peach",
+  ON_HOLD: "amber",
+  COMPLETED: "mint",
+};
 
 /* -------------------------------------------------------------------------- */
 /* Manager dashboard — HR, CEO and project leads                              */
@@ -107,61 +117,205 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
     },
   });
 
+  /* Charts ---------------------------------------------------------------- */
+
+  const delivered =
+    projectStats.length > 0
+      ? Math.round(projectStats.reduce((sum, item) => sum + item.progress.percent, 0) / projectStats.length)
+      : 0;
+
+  const statusCounts = ["NOT_STARTED", "IN_PROGRESS", "ON_HOLD", "COMPLETED"].map((status) => ({
+    label: PROJECT_STATUS_LABEL[status as ProjectStatus],
+    value: projects.filter((project) => project.status === status).length,
+    tone: PROJECT_TONES[status],
+  }));
+
+  const taskCounts = (["TODO", "IN_PROGRESS", "BLOCKED", "DONE"] as const).map((status) => ({
+    label: TASK_STATUS_LABEL[status],
+    count: projects.reduce(
+      (sum, project) => sum + project.tasks.filter((task) => task.status === status).length,
+      0,
+    ),
+  }));
+
+  const weekDays = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
+  const teamHours = weekDays.map((day) => {
+    let hours = 0;
+    for (const intern of roster) {
+      for (const record of intern.attendance) {
+        if (record.date.getTime() === day.getTime() && record.checkIn && record.checkOut) {
+          hours += hoursBetween(record.checkIn, record.checkOut);
+        }
+      }
+    }
+    return Math.round(hours * 10) / 10;
+  });
+
+  const missedCheckouts = roster.reduce(
+    (sum, intern) => sum + summariseAttendance(intern.attendance).missedCheckouts,
+    0,
+  );
+  const leaveDays = roster.reduce((sum, intern) => sum + summariseAttendance(intern.attendance).leave, 0);
+
   return (
     <div className="stack">
-      <div>
-        <p className="eyebrow">{todayLabel()}</p>
-        <h1 className="hero-title" style={{ marginTop: 10 }}>
-          {greeting()}, {firstName}
-        </h1>
-        <p className="lede" style={{ marginTop: 14, maxWidth: 640 }}>
-          {overdueProjects.length > 0
-            ? `${overdueProjects.length} project${overdueProjects.length === 1 ? "" : "s"} past the expected date and ${pendingLeave} leave request${pendingLeave === 1 ? "" : "s"} waiting.`
-            : `Everything is on track. ${checkedInToday} ${checkedInToday === 1 ? "person is" : "people are"} checked in today.`}
-        </p>
-        <div className="row" style={{ marginTop: 22 }}>
-          {role === "HR" ? (
-            <>
-              <Link href="/interns/new" className="btn btn-primary">
-                <Icon name="plus" size={15} /> Add intern
+      <section className="hero-panel reveal">
+        <div className="hero-grid">
+          <div style={{ minWidth: 0 }}>
+            <span className="chip" style={{ gap: 7 }}>
+              <span className="chart-dot" style={{ background: "#6b5cff" }} />
+              {todayLabel()}
+            </span>
+            <h1 className="hero-title" style={{ marginTop: 16 }}>
+              {greeting()}, {firstName}
+            </h1>
+            <p className="lede" style={{ marginTop: 12, maxWidth: 560 }}>
+              {overdueProjects.length > 0
+                ? `${overdueProjects.length} project${overdueProjects.length === 1 ? "" : "s"} past the expected date and ${pendingLeave} leave request${pendingLeave === 1 ? "" : "s"} waiting.`
+                : `Everything is on track. ${checkedInToday} ${checkedInToday === 1 ? "person is" : "people are"} checked in today.`}
+            </p>
+            <div className="row" style={{ marginTop: 22 }}>
+              {role === "HR" ? (
+                <>
+                  <Link href="/interns/new" className="btn btn-primary">
+                    <Icon name="plus" size={15} /> Add intern
+                  </Link>
+                  <Link href="/projects/new" className="btn btn-outline">
+                    New project
+                  </Link>
+                </>
+              ) : null}
+              {isLead ? (
+                <Link href="/projects/new" className="btn btn-primary">
+                  <Icon name="plus" size={15} /> New project
+                </Link>
+              ) : null}
+              <Link href="/reports" className="btn btn-ghost">
+                Open reports <Icon name="arrowRight" size={14} />
               </Link>
-              <Link href="/projects/new" className="btn btn-secondary">
-                New project
-              </Link>
-            </>
-          ) : null}
-          {isLead ? (
-            <Link href="/projects/new" className="btn btn-primary">
-              <Icon name="plus" size={15} /> New project
-            </Link>
-          ) : null}
-          <Link href="/reports" className="btn btn-ghost">
-            Open reports <Icon name="arrowRight" size={14} />
-          </Link>
+            </div>
+          </div>
+
+          <div style={{ display: "grid", justifyItems: "center", gap: 6 }}>
+            <DonutChart
+              segments={[
+                { label: "Delivered", value: delivered, tone: "violet" },
+                { label: "Remaining", value: 100 - delivered, color: "rgba(35,24,80,0.07)" },
+              ]}
+              centerValue={`${delivered}%`}
+              centerLabel="Delivered"
+              size={168}
+              thickness={16}
+              ariaLabel={`Portfolio progress: ${delivered} percent complete across ${projects.length} projects`}
+            />
+            <p className="list-meta" style={{ textAlign: "center", maxWidth: 170 }}>
+              Average completion across {projects.length} project{projects.length === 1 ? "" : "s"}
+            </p>
+          </div>
         </div>
-      </div>
+      </section>
 
       <div className="grid-stats">
         <Stat
+          index={0}
+          icon="users"
+          tone="violet"
           label={isLead ? "Team size" : "Active interns"}
           value={isLead ? roster.length : activeInterns.length}
-          note={isLead ? `${roster.filter((i) => i.status === "ACTIVE").length} active` : `${roster.length} on record`}
+          note={isLead ? `${activeInterns.length} active right now` : `${roster.length} on record`}
           href="/interns"
         />
-        <Stat label="Live projects" value={liveProjects.length} note={`${projects.length} total`} href="/projects" />
         <Stat
+          index={1}
+          icon="layers"
+          tone="peach"
+          label="Live projects"
+          value={liveProjects.length}
+          note={`${projects.length} total · ${delivered}% average delivery`}
+          href="/projects"
+        />
+        <Stat
+          index={2}
+          icon="warning"
+          tone="amber"
           label="Past expected date"
           value={overdueProjects.length}
           note={overdueProjects.length > 0 ? "Needs a status review" : "Nothing overdue"}
           href="/projects"
         />
         <Stat
+          index={3}
+          icon="clock"
+          tone="mint"
+          label="Leave awaiting approval"
+          value={pendingLeave}
+          note={`${checkedInToday} checked in today`}
+          href="/leave"
+        />
+        <Stat
+          index={4}
+          icon="check"
+          tone="pink"
           label="Paid / unpaid"
           value={role === "LEAD" ? "—" : `${paid} / ${unpaid}`}
           note={role === "LEAD" ? "Visible to HR only" : "Across all records"}
           href={role === "LEAD" ? undefined : "/interns?paid=unpaid"}
         />
-        <Stat label="Leave awaiting approval" value={pendingLeave} note="Lead first, HR can override" href="/leave" />
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gap: 18,
+          gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
+        }}
+      >
+        <section className="card reveal" style={{ ["--i" as string]: 0 } as CSSProperties}>
+          <SectionHead title="Portfolio status" description="Every project by current state." />
+          <div style={{ display: "grid", gap: 16, justifyItems: "center" }}>
+            <DonutChart
+              segments={statusCounts}
+              centerValue={projects.length}
+              centerLabel="Projects"
+              size={176}
+              ariaLabel={`Project status split: ${statusCounts
+                .map((item) => `${item.label} ${item.value}`)
+                .join(", ")}`}
+            />
+            <ChartLegend items={statusCounts.map((item) => ({ label: item.label, value: item.value, tone: item.tone }))} />
+          </div>
+        </section>
+
+        <section className="card reveal" style={{ ["--i" as string]: 1 } as CSSProperties}>
+          <SectionHead title="Task distribution" description="All tasks across your projects." />
+          <BarChart
+            groups={taskCounts.map((item) => ({ label: item.label, values: [item.count] }))}
+            series={[{ label: "Tasks", tone: "violet" }]}
+            height={188}
+            ariaLabel={`Tasks by status: ${taskCounts.map((item) => `${item.label} ${item.count}`).join(", ")}`}
+          />
+        </section>
+
+        <section className="card reveal" style={{ ["--i" as string]: 2 } as CSSProperties}>
+          <SectionHead title="Team hours" description={`Logged this week from ${formatDate(weekStart)}.`} />
+          <AreaChart
+            id="team-hours"
+            tone="peach"
+            unit="h"
+            points={weekDays.map((day, index) => ({
+              label: WEEKDAY[index],
+              value: teamHours[index],
+            }))}
+            ariaLabel={`Team hours this week: ${teamHours.join(", ")}`}
+          />
+          <div className="row" style={{ marginTop: 12, gap: 16 }}>
+            <span className="list-meta">Missed check-outs {missedCheckouts}</span>
+            <span className="list-meta">Leave days {leaveDays}</span>
+            <Link href="/attendance" className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }}>
+              Attendance <Icon name="arrowRight" size={13} />
+            </Link>
+          </div>
+        </section>
       </div>
 
       <section>
@@ -211,10 +365,21 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
                     return (
                       <tr key={intern.id}>
                         <td>
-                          <Link href={`/interns/${intern.id}`} className="cell-strong">
-                            {intern.user.name}
-                          </Link>
-                          <div className="list-meta">{intern.university ?? "—"}</div>
+                          <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+                            <span className="avatar">
+                              {intern.user.name
+                                .split(" ")
+                                .slice(0, 2)
+                                .map((part) => part[0])
+                                .join("")}
+                            </span>
+                            <span style={{ minWidth: 0 }}>
+                              <Link href={`/interns/${intern.id}`} className="cell-strong">
+                                {intern.user.name}
+                              </Link>
+                              <div className="list-meta">{intern.university ?? "—"}</div>
+                            </span>
+                          </div>
                         </td>
                         <td>
                           <Badge tone={intern.status === "ACTIVE" ? "success" : intern.status === "COMPLETED" ? "info" : "neutral"}>
@@ -224,7 +389,7 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
                         <td>
                           <div className="stack-xs">
                             {intern.assignments.slice(0, 2).map((assignment) => (
-                              <Link key={assignment.id} href={`/projects/${assignment.project.id}`} className="text-sm" style={{ color: "rgba(0,0,0,0.7)" }}>
+                              <Link key={assignment.id} href={`/projects/${assignment.project.id}`} className="text-sm" style={{ color: "var(--ink-70)" }}>
                                 {assignment.project.title}
                               </Link>
                             ))}
@@ -241,7 +406,7 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
                             <span>
                               {tasks.length}
                               {overdue > 0 ? (
-                                <span className="list-meta" style={{ color: "#a8230d" }}>
+                                <span className="list-meta" style={{ color: "#ab372c" }}>
                                   {" "}· {overdue} overdue
                                 </span>
                               ) : null}
@@ -257,7 +422,10 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
                           ) : (
                             <>
                               {formatHours(attendance.hours * 60)}
-                              <div className="list-meta">{weekStart.toISOString().slice(5, 10)} · {attendance.present} day{attendance.present === 1 ? "" : "s"}</div>
+                              <div className="list-meta">
+                                {weekStart.toISOString().slice(5, 10)} · {attendance.present} day
+                                {attendance.present === 1 ? "" : "s"}
+                              </div>
                             </>
                           )}
                         </td>
@@ -296,8 +464,13 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
           <Empty title="No projects yet" body="Create a project to start tracking milestones and tasks." />
         ) : (
           <div className="grid-cards">
-            {projectStats.slice(0, 6).map(({ project, progress, schedule }) => (
-              <Link key={project.id} href={`/projects/${project.id}`} className="card-link">
+            {projectStats.slice(0, 6).map(({ project, progress, schedule }, index) => (
+              <Link
+                key={project.id}
+                href={`/projects/${project.id}`}
+                className="card-link reveal"
+                style={{ ["--i" as string]: index } as CSSProperties}
+              >
                 <div className="row-between" style={{ alignItems: "flex-start" }}>
                   <div style={{ minWidth: 0 }}>
                     <p className="card-title" style={{ marginBottom: 4 }}>
@@ -310,7 +483,10 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
                   <Badge tone={schedule.tone}>{schedule.label}</Badge>
                 </div>
                 <div style={{ marginTop: 18 }}>
-                  <ProgressRow value={progress.percent} tone={schedule.tone === "danger" ? "danger" : progress.percent >= 70 ? "success" : undefined} />
+                  <ProgressRow
+                    value={progress.percent}
+                    tone={schedule.tone === "danger" ? "danger" : progress.percent >= 70 ? "success" : undefined}
+                  />
                   <p className="list-meta" style={{ marginTop: 8 }}>
                     {progress.doneTasks}/{progress.totalTasks} tasks · {schedule.detail}
                   </p>
@@ -321,69 +497,65 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
         )}
       </section>
 
-      <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
-        <section>
+      <div style={{ display: "grid", gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
+        <section className="card">
           <SectionHead title="Next steps" description="Upcoming tasks and milestones by due date." />
-          <div className="card" style={{ padding: "8px 20px" }}>
-            {pipeline.length === 0 ? (
-              <Empty title="Nothing queued" body="Every open task has no due date yet." />
-            ) : (
-              <div className="list">
-                {pipeline.map((step) => {
-                  const late = step.dueDate && step.dueDate < today;
-                  return (
-                    <Link key={`${step.kind}-${step.id}`} href={`/projects/${step.projectId}`} className="list-row">
-                      <span className="badge badge-neutral" style={{ flex: "0 0 auto" }}>
-                        {step.kind === "task" ? "Task" : "Milestone"}
+          {pipeline.length === 0 ? (
+            <Empty title="Nothing queued" body="Every open task has no due date yet." />
+          ) : (
+            <div className="list">
+              {pipeline.map((step) => {
+                const late = step.dueDate && step.dueDate < today;
+                return (
+                  <Link key={`${step.kind}-${step.id}`} href={`/projects/${step.projectId}`} className="list-row">
+                    <span className="badge badge-neutral" style={{ flex: "0 0 auto" }}>
+                      {step.kind === "task" ? "Task" : "Milestone"}
+                    </span>
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span className="list-title" style={{ display: "block" }}>
+                        {step.title}
                       </span>
-                      <span style={{ minWidth: 0, flex: 1 }}>
-                        <span className="list-title" style={{ display: "block" }}>
-                          {step.title}
-                        </span>
-                        <span className="list-meta">{step.projectTitle}</span>
-                      </span>
-                      <span className="list-meta" style={{ color: late ? "#a8230d" : undefined, whiteSpace: "nowrap" }}>
-                        {formatDate(step.dueDate)}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                      <span className="list-meta">{step.projectTitle}</span>
+                    </span>
+                    <span className="list-meta" style={{ color: late ? "#ab372c" : undefined, whiteSpace: "nowrap" }}>
+                      {formatDate(step.dueDate)}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </section>
 
-        <section>
+        <section className="card">
           <SectionHead title="Attendance this week" description={`Week of ${formatDate(weekStart)}.`} />
-          <div className="card">
-            <div className="grid-stats" style={{ gap: 20, gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))" }}>
-              <div>
-                <p className="eyebrow">Checked in today</p>
-                <p className="metric" style={{ margin: "6px 0 0", fontSize: 32 }}>
-                  {checkedInToday}
-                </p>
-              </div>
-              <div>
-                <p className="eyebrow">Missed check-outs</p>
-                <p className="metric" style={{ margin: "6px 0 0", fontSize: 32 }}>
-                  {roster.reduce((sum, intern) => sum + summariseAttendance(intern.attendance).missedCheckouts, 0)}
-                </p>
-              </div>
-              <div>
-                <p className="eyebrow">Days on leave</p>
-                <p className="metric" style={{ margin: "6px 0 0", fontSize: 32 }}>
-                  {roster.reduce((sum, intern) => sum + summariseAttendance(intern.attendance).leave, 0)}
-                </p>
-              </div>
+          <div className="grid-stats" style={{ gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))" }}>
+            <div>
+              <p className="eyebrow">Checked in today</p>
+              <p className="metric" style={{ margin: "6px 0 0", fontSize: 32 }}>
+                {checkedInToday}
+              </p>
             </div>
-            <div className="row" style={{ marginTop: 20 }}>
-              <Link href="/attendance" className="btn btn-outline btn-sm">
-                Open attendance
-              </Link>
-              <Link href="/leave" className="btn btn-ghost btn-sm">
-                Review leave
-              </Link>
+            <div>
+              <p className="eyebrow">Missed check-outs</p>
+              <p className="metric" style={{ margin: "6px 0 0", fontSize: 32 }}>
+                {missedCheckouts}
+              </p>
             </div>
+            <div>
+              <p className="eyebrow">Days on leave</p>
+              <p className="metric" style={{ margin: "6px 0 0", fontSize: 32 }}>
+                {leaveDays}
+              </p>
+            </div>
+          </div>
+          <div className="row" style={{ marginTop: 20 }}>
+            <Link href="/attendance" className="btn btn-outline btn-sm">
+              Open attendance
+            </Link>
+            <Link href="/leave" className="btn btn-ghost btn-sm">
+              Review leave
+            </Link>
           </div>
         </section>
       </div>
@@ -458,69 +630,159 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
     .slice(0, 4);
 
   const recentDays = Array.from({ length: 7 }, (_, index) => addDays(today, index - 6));
+  const weeklyHours = weekAttendance.hours;
+  const weekTarget = 40;
+  const weekPercent = Math.min(100, Math.round((weeklyHours / weekTarget) * 100));
+
+  const dailyHours = recentDays.map((day) => {
+    const record = intern.attendance.find((item) => item.date.getTime() === day.getTime());
+    return {
+      label: day.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
+      value: record?.checkIn && record.checkOut ? Math.round(hoursBetween(record.checkIn, record.checkOut) * 10) / 10 : 0,
+    };
+  });
+
+  const taskMix = (["TODO", "IN_PROGRESS", "BLOCKED", "DONE"] as const).map((status) => ({
+    label: TASK_STATUS_LABEL[status],
+    value: tasks.filter((task) => task.status === status).length,
+  }));
 
   return (
     <div className="stack">
-      <div>
-        <p className="eyebrow">{todayLabel()}</p>
-        <h1 className="hero-title" style={{ marginTop: 10 }}>
-          {greeting()}, {firstName}
-        </h1>
-        <p className="lede" style={{ marginTop: 14, maxWidth: 620 }}>
-          {openTasks.length === 0
-            ? "You have no open tasks — check your project pipeline for what's next."
-            : `${openTasks.length} open task${openTasks.length === 1 ? "" : "s"}${
-                overdue.length > 0 ? `, ${overdue.length} overdue` : ""
-              }. ${todayRecord?.checkIn ? "You're checked in." : "Remember to check in."}`}
-        </p>
-      </div>
+      <section className="hero-panel reveal">
+        <div className="hero-grid">
+          <div style={{ minWidth: 0 }}>
+            <span className="chip" style={{ gap: 7 }}>
+              <span className="chart-dot" style={{ background: "#35c2a0" }} />
+              {todayLabel()}
+            </span>
+            <h1 className="hero-title" style={{ marginTop: 16 }}>
+              {greeting()}, {firstName}
+            </h1>
+            <p className="lede" style={{ marginTop: 12, maxWidth: 520 }}>
+              {openTasks.length === 0
+                ? "You have no open tasks — check your project pipeline for what's next."
+                : `${openTasks.length} open task${openTasks.length === 1 ? "" : "s"}${
+                    overdue.length > 0 ? `, ${overdue.length} overdue` : ""
+                  }. ${todayRecord?.checkIn ? "You're checked in." : "Remember to check in."}`}
+            </p>
+            <div className="row" style={{ marginTop: 22 }}>
+              {!todayRecord?.checkIn ? (
+                <form action={checkInAction}>
+                  <button type="submit" className="btn btn-primary">
+                    <Icon name="clock" size={15} /> Check in
+                  </button>
+                </form>
+              ) : !todayRecord.checkOut ? (
+                <form action={checkOutAction}>
+                  <button type="submit" className="btn btn-primary">
+                    <Icon name="clock" size={15} /> Check out
+                  </button>
+                </form>
+              ) : (
+                <Badge tone="success">Day complete</Badge>
+              )}
+              <Link href="/attendance" className="btn btn-outline">
+                My attendance
+              </Link>
+              <Link href="/tasks" className="btn btn-ghost">
+                All tasks <Icon name="arrowRight" size={14} />
+              </Link>
+            </div>
+          </div>
 
-      <div
-        className="muted-panel"
-        style={{ display: "grid", gap: 20, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", alignItems: "center" }}
-      >
-        <div>
-          <p className="eyebrow">Today</p>
-          <p style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.3px", margin: "6px 0 2px" }}>
-            {todayRecord?.checkIn
-              ? `Checked in at ${formatTime(todayRecord.checkIn)}`
-              : "Not checked in yet"}
-          </p>
-          <p className="text-sm text-body" style={{ margin: 0 }}>
-            {todayRecord?.checkIn && !todayRecord.checkOut
-              ? "Your check-out is still open."
-              : todayRecord?.checkOut
-                ? `Checked out at ${formatTime(todayRecord.checkOut)} · ${hoursBetween(todayRecord.checkIn!, todayRecord.checkOut).toFixed(1)} h`
-                : "Attendance needs a connection — check in from the app."}
-          </p>
+          <div style={{ display: "grid", justifyItems: "center", gap: 6 }}>
+            <DonutChart
+              segments={[
+                { label: "Logged", value: weekPercent, tone: "mint" },
+                { label: "Remaining", value: 100 - weekPercent, color: "rgba(35,24,80,0.07)" },
+              ]}
+              centerValue={`${weekPercent}%`}
+              centerLabel="This week"
+              size={168}
+              thickness={16}
+              ariaLabel={`Weekly hours: ${weeklyHours} of ${weekTarget}`}
+            />
+            <p className="list-meta" style={{ textAlign: "center" }}>
+              {formatHours(weeklyHours * 60)} of 40h logged
+            </p>
+          </div>
         </div>
-        <div className="row" style={{ justifyContent: "flex-end" }}>
-          {!todayRecord?.checkIn ? (
-            <form action={checkInAction}>
-              <button type="submit" className="btn btn-primary">
-                Check in
-              </button>
-            </form>
-          ) : !todayRecord.checkOut ? (
-            <form action={checkOutAction}>
-              <button type="submit" className="btn btn-primary">
-                Check out
-              </button>
-            </form>
-          ) : (
-            <Badge tone="success">Day complete</Badge>
-          )}
-          <Link href="/attendance" className="btn btn-outline">
-            My attendance
-          </Link>
-        </div>
-      </div>
+      </section>
 
       <div className="grid-stats">
-        <Stat label="Open tasks" value={openTasks.length} note={`${tasks.filter((task) => task.status === "BLOCKED").length} blocked`} href="/tasks" />
-        <Stat label="Hours this week" value={formatHours(weekAttendance.hours * 60)} note={`Since ${formatDate(weekStart)}`} href="/attendance" />
-        <Stat label="Projects" value={projectProgress.length} note={intern.assignments.map((a) => a.project.title).slice(0, 2).join(" · ") || "None yet"} href="/projects" />
-        <Stat label="Final score" value={intern.reviews[0] ? reviewAverage(intern.reviews[0]).toFixed(1) : "—"} note={intern.reviews[0] ? "Your final review" : "Available after completion"} href="/performance" />
+        <Stat
+          index={0}
+          icon="check"
+          tone="violet"
+          label="Open tasks"
+          value={openTasks.length}
+          note={`${tasks.filter((task) => task.status === "BLOCKED").length} blocked`}
+          href="/tasks"
+        />
+        <Stat
+          index={1}
+          icon="clock"
+          tone="mint"
+          label="Hours this week"
+          value={formatHours(weekAttendance.hours * 60)}
+          note={`Since ${formatDate(weekStart)}`}
+          href="/attendance"
+        />
+        <Stat
+          index={2}
+          icon="layers"
+          tone="peach"
+          label="Projects"
+          value={projectProgress.length}
+          note={intern.assignments.map((a) => a.project.title).slice(0, 2).join(" · ") || "None yet"}
+          href="/projects"
+        />
+        <Stat
+          index={3}
+          icon="star"
+          tone="pink"
+          label="Final score"
+          value={intern.reviews[0] ? reviewAverage(intern.reviews[0]).toFixed(1) : "—"}
+          note={intern.reviews[0] ? "Your final review" : "Available after completion"}
+          href="/performance"
+        />
+      </div>
+
+      <div style={{ display: "grid", gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))" }}>
+        <section className="card reveal" style={{ ["--i" as string]: 0 } as CSSProperties}>
+          <SectionHead title="My week" description="Hours logged over the last seven days." />
+          <AreaChart
+            id="my-hours"
+            tone="mint"
+            unit="h"
+            points={dailyHours}
+            ariaLabel={`Hours over the last seven days: ${dailyHours.map((day) => `${day.label} ${day.value}`).join(", ")}`}
+          />
+        </section>
+
+        <section className="card reveal" style={{ ["--i" as string]: 1 } as CSSProperties}>
+          <SectionHead title="Task mix" description="Everything assigned to you." />
+          <div style={{ display: "grid", gap: 16, justifyItems: "center" }}>
+            <DonutChart
+              segments={taskMix.map((item, index) => ({
+                ...item,
+                tone: (["violet", "peach", "pink", "mint"] as const)[index],
+              }))}
+              centerValue={tasks.length}
+              centerLabel="Tasks"
+              size={170}
+              ariaLabel={`Tasks: ${taskMix.map((item) => `${item.label} ${item.value}`).join(", ")}`}
+            />
+            <ChartLegend
+              items={taskMix.map((item, index) => ({
+                label: item.label,
+                value: item.value,
+                tone: (["violet", "peach", "pink", "mint"] as const)[index],
+              }))}
+            />
+          </div>
+        </section>
       </div>
 
       <section>
@@ -569,7 +831,7 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
         </div>
       </section>
 
-      <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+      <div style={{ display: "grid", gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
         <section>
           <SectionHead title="My projects" />
           {projectProgress.length === 0 ? (
@@ -601,6 +863,9 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
               <div className="list">
                 {upcoming.map((task) => (
                   <div key={task.id} className="list-row">
+                    <span className="tile tile-violet" style={{ width: 34, height: 34, flexBasis: 34, borderRadius: 12 }}>
+                      <Icon name="calendar" size={15} />
+                    </span>
                     <span style={{ minWidth: 0, flex: 1 }}>
                       <span className="list-title" style={{ display: "block" }}>
                         {task.title}
@@ -626,17 +891,23 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
               const record = intern.attendance.find((item) => item.date.getTime() === day.getTime());
               const tone =
                 record?.status === "PRESENT"
-                  ? "#1AAE39"
+                  ? "#35c2a0"
                   : record?.status === "LEAVE"
-                    ? "#FFB110"
+                    ? "#f6b93b"
                     : record?.status === "ABSENT"
-                      ? "#E32D14"
-                      : "#E5E3E1";
+                      ? "#f2685a"
+                      : "#e9e3f5";
               return (
                 <div key={day.toISOString()} style={{ textAlign: "center", flex: 1 }}>
                   <div
                     title={record ? RECORD_LABEL[record.status] ?? record.status : "No record"}
-                    style={{ height: 34, borderRadius: 8, background: tone, opacity: record ? 0.85 : 0.5 }}
+                    style={{
+                      height: 38,
+                      borderRadius: 12,
+                      background: tone,
+                      opacity: record ? 0.9 : 0.6,
+                      transition: "transform 200ms ease",
+                    }}
                   />
                   <span className="list-meta">{day.toLocaleDateString("en-US", { weekday: "narrow", timeZone: "UTC" })}</span>
                 </div>

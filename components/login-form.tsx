@@ -60,7 +60,7 @@ export function LoginForm() {
       <div>
         <div className="row" style={{ gap: 10, marginBottom: 10 }}>
           <span className="eyebrow">Demo accounts</span>
-          <span style={{ flex: 1, height: 1, background: "rgba(0,0,0,0.1)" }} />
+          <span style={{ flex: 1, height: 1, background: "var(--color-hairline)" }} />
         </div>
         <div className="stack-xs">
           {demoAccounts.map((account) => (

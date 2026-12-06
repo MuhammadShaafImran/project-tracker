@@ -119,7 +119,7 @@ export default async function ReportsPage() {
           <div className="stack-sm" style={{ marginTop: 14 }}>
             {roster.slice(0, 5).map((intern) => (
               <div key={intern.id} className="row-between">
-                <Link href={`/interns/${intern.id}`} className="text-sm" style={{ color: "rgba(0,0,0,0.8)" }}>
+                <Link href={`/interns/${intern.id}`} className="text-sm" style={{ color: "var(--ink-70)" }}>
                   {intern.user.name}
                 </Link>
                 <span className="list-meta">

@@ -98,8 +98,8 @@ export default async function NotificationsPage({
                 className="card"
                 style={{
                   padding: "16px 20px",
-                  background: notification.readAt ? "#FFFFFF" : "#FCFBF9",
-                  borderColor: notification.readAt ? "rgba(0,0,0,0.1)" : "rgba(0,0,0,0.16)",
+                  background: notification.readAt ? "#FFFFFF" : "#faf7ff",
+                  borderColor: notification.readAt ? "var(--ink-10)" : "rgba(91,77,245,0.24)",
                 }}
               >
                 <div className="row-between" style={{ alignItems: "flex-start" }}>
@@ -108,7 +108,7 @@ export default async function NotificationsPage({
                       {!notification.readAt ? (
                         <span
                           aria-label="Unread"
-                          style={{ width: 7, height: 7, borderRadius: 9999, background: "#0075DE", flex: "0 0 7px" }}
+                          style={{ width: 7, height: 7, borderRadius: 9999, background: "#6b5cff", flex: "0 0 7px" }}
                         />
                       ) : null}
                       <Badge tone={TONES[notification.type] ?? "neutral"}>
