@@ -9,6 +9,8 @@ import { computeProgress, nextSteps, projectSchedule } from "@/lib/progress";
 import { Badge, Empty, ProgressRow, SectionHead, Stat } from "@/components/ui";
 import { AreaChart, BarChart, ChartLegend, DonutChart } from "@/components/charts";
 import { ProjectProgressCanvas, type CanvasTrack } from "@/components/progress-canvas";
+import { ActivityMap } from "@/components/activity-map";
+import { buildActivityGrid } from "@/lib/activity";
 import { Icon } from "@/components/icons";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { setTaskStatusAction } from "@/app/actions/projects";
@@ -183,6 +185,11 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
     return Math.round(hours * 10) / 10;
   });
 
+  const activity = buildActivityGrid(
+    roster.flatMap((intern) => intern.attendance),
+    weekDays,
+  );
+
   const missedCheckouts = roster.reduce(
     (sum, intern) => sum + summariseAttendance(intern.attendance).missedCheckouts,
     0,
@@ -191,14 +198,14 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
 
   return (
     <div className="stack">
-      <section className="hero-panel reveal">
-        <div className="hero-grid">
+      <header className="dash-head reveal">
+        <div className="dash-head-main">
           <div style={{ minWidth: 0 }}>
             <span className="chip" style={{ gap: 7 }}>
               <span className="chart-dot" style={{ background: "#141414" }} />
               {todayLabel()}
             </span>
-            <h1 className="hero-title" style={{ marginTop: 16 }}>
+            <h1 className="dash-title" style={{ marginTop: 14 }}>
               {greeting()}, {firstName}
             </h1>
             <p className="lede" style={{ marginTop: 12, maxWidth: 560 }}>
@@ -245,9 +252,9 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
             </p>
           </div>
         </div>
-      </section>
+      </header>
 
-      <div className="grid-stats">
+      <div className="dash-kpis">
         <Stat
           index={0}
           icon="users"
@@ -295,32 +302,40 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
         />
       </div>
 
-      <ProjectProgressCanvas tracks={canvasTracks} />
+      <div className="dash-grid">
+        <div className="dash-col-7">
+          <ActivityMap grid={activity} hint={`Check-ins by hour for the week of ${formatDate(weekStart)}.`} />
+        </div>
 
-      <div
-        style={{
-          display: "grid",
-          gap: 18,
-          gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-        }}
-      >
-        <section className="card reveal" style={{ ["--i" as string]: 0 } as CSSProperties}>
+        <section className="card dash-col-5 reveal" style={{ ["--i" as string]: 1 } as CSSProperties}>
           <SectionHead title="Portfolio status" description="Every project by current state." />
-          <div style={{ display: "grid", gap: 16, justifyItems: "center" }}>
+          <div className="dash-donut">
             <DonutChart
               segments={statusCounts}
               centerValue={projects.length}
               centerLabel="Projects"
-              size={176}
+              size={150}
+              thickness={15}
               ariaLabel={`Project status split: ${statusCounts
                 .map((item) => `${item.label} ${item.value}`)
                 .join(", ")}`}
             />
             <ChartLegend items={statusCounts.map((item) => ({ label: item.label, value: item.value, tone: item.tone }))} />
           </div>
+          <hr className="dash-divider" />
+          <p className="list-meta" style={{ margin: 0 }}>
+            Average delivery
+          </p>
+          <div style={{ marginTop: 10 }}>
+            <ProgressRow value={delivered} />
+          </div>
         </section>
+      </div>
 
-        <section className="card reveal" style={{ ["--i" as string]: 1 } as CSSProperties}>
+      <ProjectProgressCanvas tracks={canvasTracks} />
+
+      <div className="dash-grid">
+        <section className="card dash-col-5 reveal" style={{ ["--i" as string]: 0 } as CSSProperties}>
           <SectionHead title="Task distribution" description="All tasks across your projects." />
           <BarChart
             groups={taskCounts.map((item) => ({ label: item.label, values: [item.count] }))}
@@ -328,9 +343,17 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
             height={188}
             ariaLabel={`Tasks by status: ${taskCounts.map((item) => `${item.label} ${item.count}`).join(", ")}`}
           />
+          <div className="dash-mini">
+            {taskCounts.map((item) => (
+              <div key={item.label} className="dash-mini-cell">
+                <span className="list-meta">{item.label}</span>
+                <strong>{item.count}</strong>
+              </div>
+            ))}
+          </div>
         </section>
 
-        <section className="card reveal" style={{ ["--i" as string]: 2 } as CSSProperties}>
+        <section className="card dash-col-7 reveal" style={{ ["--i" as string]: 2 } as CSSProperties}>
           <SectionHead title="Team hours" description={`Logged this week from ${formatDate(weekStart)}.`} />
           <AreaChart
             id="team-hours"
@@ -531,8 +554,8 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
         )}
       </section>
 
-      <div style={{ display: "grid", gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
-        <section className="card">
+      <div className="dash-grid">
+        <section className="card dash-col-7">
           <SectionHead title="Next steps" description="Upcoming tasks and milestones by due date." />
           {pipeline.length === 0 ? (
             <Empty title="Nothing queued" body="Every open task has no due date yet." />
@@ -561,7 +584,7 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
           )}
         </section>
 
-        <section className="card">
+        <section className="card dash-col-5">
           <SectionHead title="Attendance this week" description={`Week of ${formatDate(weekStart)}.`} />
           <div className="grid-stats" style={{ gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))" }}>
             <div>
@@ -708,16 +731,18 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
     value: tasks.filter((task) => task.status === status).length,
   }));
 
+  const activity = buildActivityGrid(intern.attendance, recentDays);
+
   return (
     <div className="stack">
-      <section className="hero-panel reveal">
-        <div className="hero-grid">
+      <header className="dash-head reveal">
+        <div className="dash-head-main">
           <div style={{ minWidth: 0 }}>
             <span className="chip" style={{ gap: 7 }}>
               <span className="chart-dot" style={{ background: "#3fae8c" }} />
               {todayLabel()}
             </span>
-            <h1 className="hero-title" style={{ marginTop: 16 }}>
+            <h1 className="dash-title" style={{ marginTop: 14 }}>
               {greeting()}, {firstName}
             </h1>
             <p className="lede" style={{ marginTop: 12, maxWidth: 520 }}>
@@ -769,9 +794,9 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
             </p>
           </div>
         </div>
-      </section>
+      </header>
 
-      <div className="grid-stats">
+      <div className="dash-kpis">
         <Stat
           index={0}
           icon="check"
@@ -813,6 +838,19 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
       <ProjectProgressCanvas
         tracks={canvasTracks}
         hint="Your projects as dotted tracks — completed milestones fill in as tasks are marked done."
+      />
+
+      <ActivityMap
+        grid={activity}
+        metric="hours"
+        title="My activity map"
+        hint="Every hour you were checked in over the last seven days."
+        caption="Last 7 days"
+        action={
+          <Link href="/attendance" className="btn btn-ghost btn-sm">
+            Attendance <Icon name="arrowRight" size={13} />
+          </Link>
+        }
       />
 
       <div style={{ display: "grid", gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))" }}>
