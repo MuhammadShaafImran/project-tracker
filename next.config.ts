@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
       allowedOrigins: ["localhost:3000", ...(previewHost ? [previewHost] : [])],
     },
   },
+  // The dev server is reached through the cloud preview proxy, so its host
+  // must be trusted for dev asset and server-action requests.
+  allowedDevOrigins: previewHost ? [previewHost] : [],
   async headers() {
     return [
       {

@@ -1,15 +1,14 @@
 // Intern & Project Management Platform — data model.
-// SQLite is the zero-config development database; to run on PostgreSQL change
-// `provider` to "postgresql" and point DATABASE_URL at the instance.
-// String columns hold the enums declared in lib/constants.ts because SQLite has
-// no native enum type.
+// PostgreSQL is the database (Neon in development and deployment); point
+// DATABASE_URL at the instance. String columns hold the enums declared in
+// lib/constants.ts to keep the schema provider-agnostic.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
