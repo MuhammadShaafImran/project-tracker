@@ -158,11 +158,13 @@ export default async function InternsPage({ searchParams }: { searchParams: Sear
                           <span className="list-meta">—</span>
                         ) : (
                           <>
-                            <span className="text-sm">{intern.assignments.length}</span>
-                            <div className="list-meta" style={{ maxWidth: 200 }}>
-                              {intern.assignments.map((assignment) => assignment.project.title).join(", ")}
-                            </div>
-                            <div style={{ maxWidth: 140, marginTop: 6 }}>
+                            <span className="cell-strong">
+                              {intern.assignments.length}
+                              <span className="list-meta" style={{ marginLeft: 5 }}>
+                                project{intern.assignments.length === 1 ? "" : "s"}
+                              </span>
+                            </span>
+                            <div style={{ maxWidth: 130, marginTop: 6 }}>
                               <ProgressRow value={average} />
                             </div>
                           </>

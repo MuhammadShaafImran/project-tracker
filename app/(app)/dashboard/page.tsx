@@ -8,6 +8,7 @@ import { internRoster, projectBoard, startOfWeek, summariseAttendance } from "@/
 import { computeProgress, nextSteps, projectSchedule } from "@/lib/progress";
 import { Badge, Empty, ProgressRow, SectionHead, Stat } from "@/components/ui";
 import { AreaChart, BarChart, ChartLegend, DonutChart } from "@/components/charts";
+import { ProjectProgressCanvas, type CanvasTrack } from "@/components/progress-canvas";
 import { Icon } from "@/components/icons";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { setTaskStatusAction } from "@/app/actions/projects";
@@ -98,6 +99,37 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
     return { project, progress, schedule: projectSchedule(project) };
   });
 
+  const canvasTracks: CanvasTrack[] = projectStats
+    .slice()
+    .sort((a, b) => {
+      const rank = (tone: string) => (tone === "danger" ? 0 : tone === "warning" ? 1 : 2);
+      return rank(a.schedule.tone) - rank(b.schedule.tone);
+    })
+    .slice(0, 8)
+    .map(({ project, progress, schedule }) => ({
+      id: project.id,
+      title: project.title,
+      state: (project.status === "COMPLETED"
+        ? "done"
+        : schedule.late
+          ? "risk"
+          : project.status === "ON_HOLD"
+            ? "hold"
+            : "active") as CanvasTrack["state"],
+      percent: progress.percent,
+      schedule: schedule.label,
+      due: formatDate(project.expectedEndDate),
+      lead: project.lead.name,
+      people: project.assignments.map((assignment) => assignment.intern.user.name),
+      tasks: `${progress.doneTasks}/${progress.totalTasks} tasks`,
+      milestones: progress.milestones.map((milestone) => ({
+        id: milestone.id,
+        title: milestone.title,
+        dueLabel: milestone.dueDate ? formatDate(milestone.dueDate) : "No date",
+        done: milestone.total > 0 && milestone.percent === 100,
+      })),
+    }));
+
   const overdueProjects = projectStats.filter(
     (item) => item.schedule.late && item.project.status !== "COMPLETED",
   );
@@ -163,7 +195,7 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
         <div className="hero-grid">
           <div style={{ minWidth: 0 }}>
             <span className="chip" style={{ gap: 7 }}>
-              <span className="chart-dot" style={{ background: "#6b5cff" }} />
+              <span className="chart-dot" style={{ background: "#141414" }} />
               {todayLabel()}
             </span>
             <h1 className="hero-title" style={{ marginTop: 16 }}>
@@ -200,7 +232,7 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
             <DonutChart
               segments={[
                 { label: "Delivered", value: delivered, tone: "violet" },
-                { label: "Remaining", value: 100 - delivered, color: "rgba(35,24,80,0.07)" },
+                { label: "Remaining", value: 100 - delivered, color: "#ededea" },
               ]}
               centerValue={`${delivered}%`}
               centerLabel="Delivered"
@@ -262,6 +294,8 @@ async function ManagerDashboard({ userName, role }: { userName: string; role: st
           href={role === "LEAD" ? undefined : "/interns?paid=unpaid"}
         />
       </div>
+
+      <ProjectProgressCanvas tracks={canvasTracks} />
 
       <div
         style={{
@@ -624,6 +658,33 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
     progress: computeProgress(assignment.project.milestones, assignment.project.tasks),
   }));
 
+  const canvasTracks: CanvasTrack[] = projectProgress.map(({ project, progress }) => {
+    const schedule = projectSchedule(project);
+    return {
+      id: project.id,
+      title: project.title,
+      state: (project.status === "COMPLETED"
+        ? "done"
+        : schedule.late
+          ? "risk"
+          : project.status === "ON_HOLD"
+            ? "hold"
+            : "active") as CanvasTrack["state"],
+      percent: progress.percent,
+      schedule: schedule.label,
+      due: formatDate(project.expectedEndDate),
+      lead: project.lead.name,
+      people: [intern.user.name, project.lead.name],
+      tasks: `${progress.doneTasks}/${progress.totalTasks} tasks`,
+      milestones: progress.milestones.map((milestone) => ({
+        id: milestone.id,
+        title: milestone.title,
+        dueLabel: milestone.dueDate ? formatDate(milestone.dueDate) : "No date",
+        done: milestone.total > 0 && milestone.percent === 100,
+      })),
+    };
+  });
+
   const upcoming = openTasks
     .filter((task) => task.dueDate)
     .sort((a, b) => (a.dueDate!.getTime() - b.dueDate!.getTime()))
@@ -653,7 +714,7 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
         <div className="hero-grid">
           <div style={{ minWidth: 0 }}>
             <span className="chip" style={{ gap: 7 }}>
-              <span className="chart-dot" style={{ background: "#35c2a0" }} />
+              <span className="chart-dot" style={{ background: "#3fae8c" }} />
               {todayLabel()}
             </span>
             <h1 className="hero-title" style={{ marginTop: 16 }}>
@@ -695,7 +756,7 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
             <DonutChart
               segments={[
                 { label: "Logged", value: weekPercent, tone: "mint" },
-                { label: "Remaining", value: 100 - weekPercent, color: "rgba(35,24,80,0.07)" },
+                { label: "Remaining", value: 100 - weekPercent, color: "#ededea" },
               ]}
               centerValue={`${weekPercent}%`}
               centerLabel="This week"
@@ -748,6 +809,11 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
           href="/performance"
         />
       </div>
+
+      <ProjectProgressCanvas
+        tracks={canvasTracks}
+        hint="Your projects as dotted tracks — completed milestones fill in as tasks are marked done."
+      />
 
       <div style={{ display: "grid", gap: 18, gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))" }}>
         <section className="card reveal" style={{ ["--i" as string]: 0 } as CSSProperties}>
@@ -891,12 +957,12 @@ async function InternDashboard({ userId, internId }: { userId: string; internId:
               const record = intern.attendance.find((item) => item.date.getTime() === day.getTime());
               const tone =
                 record?.status === "PRESENT"
-                  ? "#35c2a0"
+                  ? "#3fae8c"
                   : record?.status === "LEAVE"
-                    ? "#f6b93b"
+                    ? "#e3bb5f"
                     : record?.status === "ABSENT"
-                      ? "#f2685a"
-                      : "#e9e3f5";
+                      ? "#de7861"
+                      : "#efefea";
               return (
                 <div key={day.toISOString()} style={{ textAlign: "center", flex: 1 }}>
                   <div
