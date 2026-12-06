@@ -5,8 +5,8 @@ sharing for intern management. HR, project leads, the CEO and interns share one 
 records, projects, milestones, tasks, attendance, leave, performance and reports.
 
 Built to the product specification in [`platform-spec.md`](platform-spec.md) and styled with the
-Notion design system in `DESIGN.md` — near-monochrome canvas, warm greys, a single blue for
-interaction, tight editorial display type and soft 8/12px geometry.
+soft-lavender design system in `app/globals.css` — pastel violet/peach/mint accents, Plus Jakarta
+Sans, floating white cards on a tinted canvas, pill navigation and staggered entrance motion.
 
 ## Features
 
