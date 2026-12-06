@@ -163,11 +163,11 @@ export function Shell({
                 />
               ) : null}
             </Link>
-            <span className="chip" style={{ gap: 9, paddingRight: 14 }}>
+            <span className="chip topbar-user">
               <span className="avatar" style={{ width: 24, height: 24, flexBasis: 24, fontSize: 10 }}>
                 {user.initials}
               </span>
-              <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
+              <span className="topbar-user-text">
                 <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-90)" }}>{user.name}</span>
                 <span style={{ fontSize: 10.5, color: "var(--color-muted)" }}>{ROLE_LABEL[user.role]}</span>
               </span>
