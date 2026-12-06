@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Icon } from "@/components/icons";
 import { initials } from "@/lib/format";
 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "lavender" | "amber";
@@ -38,34 +39,52 @@ export function Stat({
   value,
   note,
   href,
+  icon,
+  tone = "violet",
+  trend,
+  index,
 }: {
   label: string;
   value: ReactNode;
   note?: ReactNode;
   href?: string;
+  icon?: string;
+  tone?: "violet" | "peach" | "mint" | "pink" | "amber" | "ink";
+  trend?: { label: string; tone: "up" | "down" | "flat" };
+  index?: number;
 }) {
+  const style = { ["--i" as string]: index ?? 0 } as CSSProperties;
   const content = (
     <>
-      <p className="eyebrow">{label}</p>
-      <p className="metric" style={{ margin: "8px 0 0" }}>
-        {value}
-      </p>
-      {note ? (
-        <p className="text-sm" style={{ margin: "6px 0 0", color: "var(--color-body)" }}>
-          {note}
-        </p>
-      ) : null}
+      <div className="kpi-top">
+        <p className="kpi-label">{label}</p>
+        {trend ? (
+          <span className="kpi-trend" data-tone={trend.tone}>
+            {trend.label}
+          </span>
+        ) : icon ? (
+          <span className={`tile tile-${tone}`} style={{ width: 36, height: 36, flexBasis: 36, borderRadius: 12 }}>
+            <Icon name={icon} size={17} />
+          </span>
+        ) : null}
+      </div>
+      <p className="kpi-value">{value}</p>
+      {note ? <p className="kpi-note">{note}</p> : null}
     </>
   );
 
   if (href) {
     return (
-      <Link href={href} className="card-link" style={{ padding: 20 }}>
+      <Link href={href} className="card-link kpi reveal" style={{ ...style, padding: 20 }}>
         {content}
       </Link>
     );
   }
-  return <div className="card" style={{ padding: 20 }}>{content}</div>;
+  return (
+    <div className="kpi reveal" style={style}>
+      {content}
+    </div>
+  );
 }
 
 export function PageHeader({

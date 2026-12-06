@@ -60,7 +60,7 @@ export default async function CompletionReportPage({ params }: { params: Params 
       </div>
 
       <div className="report-sheet">
-        <div style={{ borderTop: "3px solid #0075DE", width: 48, marginBottom: 20 }} />
+        <div style={{ borderTop: "3px solid #6b5cff", width: 48, marginBottom: 20 }} />
         <p className="text-sm text-body" style={{ margin: 0 }}>
           Intern &amp; Project Management
         </p>
@@ -71,7 +71,7 @@ export default async function CompletionReportPage({ params }: { params: Params 
           {intern.user.name} · {intern.user.email}
         </p>
 
-        <div className="report-grid" style={{ marginTop: 28, padding: "18px 20px", background: "#F6F5F4", borderRadius: 12 }}>
+        <div className="report-grid" style={{ marginTop: 28, padding: "18px 20px", background: "#f7f4fd", borderRadius: 16 }}>
           <div>
             <p className="eyebrow">Tenure</p>
             <p style={{ margin: "4px 0 0", fontWeight: 600 }}>{formatTenure(intern.joiningDate, tenureEnd)}</p>
@@ -202,7 +202,7 @@ export default async function CompletionReportPage({ params }: { params: Params 
               </div>
               {performance.comment ? (
                 <div className="quote-card" style={{ marginTop: 20 }}>
-                  <p className="serif-quote" style={{ margin: 0, color: "rgba(0,0,0,0.8)" }}>
+                  <p className="serif-quote" style={{ margin: 0, color: "var(--ink-70)" }}>
                     “{performance.comment}”
                   </p>
                   <p className="list-meta" style={{ marginTop: 10 }}>
@@ -219,7 +219,7 @@ export default async function CompletionReportPage({ params }: { params: Params 
           )}
         </section>
 
-        <p className="list-meta" style={{ marginTop: 36, paddingTop: 16, borderTop: "1px solid rgba(0,0,0,0.1)" }}>
+        <p className="list-meta" style={{ marginTop: 36, paddingTop: 16, borderTop: "1px solid var(--ink-10)" }}>
           Generated {formatDate(new Date())} · Intern &amp; Project Management Platform · Confidential
         </p>
       </div>

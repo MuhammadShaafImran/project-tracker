@@ -39,7 +39,7 @@ export default async function LoginPage() {
           </div>
         </div>
 
-        <p className="text-sm" style={{ color: "rgba(0,0,0,0.48)", maxWidth: 420 }}>
+        <p className="text-sm" style={{ color: "rgba(255,255,255,0.62)", maxWidth: 420 }}>
           Accounts are created by HR. There is no self-signup; ask your programme administrator for
           credentials.
         </p>

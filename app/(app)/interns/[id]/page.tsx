@@ -334,7 +334,7 @@ export default async function InternDetailPage({ params }: { params: Params }) {
             </div>
 
             {canWriteInternRecords(user) ? (
-              <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+              <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid var(--ink-06)" }}>
                 <form action={setInternStatusAction} className="row" style={{ gap: 8 }}>
                   <input type="hidden" name="internId" value={intern.id} />
                   <select
