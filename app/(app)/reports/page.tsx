@@ -13,6 +13,8 @@ import {
   type ProjectStatus,
 } from "@/lib/constants";
 import { addDays, formatDate, formatTenure, reviewAverage, startOfDay } from "@/lib/format";
+import { scopedInternIds } from "@/lib/rbac";
+import { listArchivedReports, storageConfigured } from "@/lib/storage";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -40,6 +42,12 @@ export default async function ReportsPage() {
   });
 
   const completedInterns = roster.filter((intern) => intern.status !== "ACTIVE");
+
+  const scope = await scopedInternIds(user);
+  const archivedReports = (await listArchivedReports()).filter((report) =>
+    scope === "all" ? true : scope.includes(report.internId),
+  );
+  const internNames = new Map(roster.map((intern) => [intern.id, intern.user.name]));
 
   return (
     <div className="stack">
@@ -219,6 +227,44 @@ export default async function ReportsPage() {
           Any intern with a record can be exported from their profile page, including active internships.
         </p>
       </section>
+
+      {storageConfigured() ? (
+        <section>
+          <SectionHead
+            title="Report archive"
+            description="Copies kept in object storage, so exports survive independently of the app."
+          />
+          {archivedReports.length === 0 ? (
+            <Empty
+              title="Nothing archived yet"
+              body="Open a completion report as a PDF and the copy is stored automatically."
+            />
+          ) : (
+            <div className="stack-sm">
+              {archivedReports.slice(0, 12).map((report) => (
+                <div key={report.key} className="card" style={{ padding: 18 }}>
+                  <div className="row-between">
+                    <div>
+                      <p className="card-title">
+                        {internNames.get(report.internId) ?? "Intern report"}
+                      </p>
+                      <p className="list-meta">
+                        {formatDate(report.archivedAt)} · {Math.max(1, Math.round(report.size / 1024))} KB
+                      </p>
+                    </div>
+                    <a
+                      href={`/api/reports/archive/download?key=${encodeURIComponent(report.key)}`}
+                      className="btn btn-outline btn-sm"
+                    >
+                      <Icon name="download" size={14} /> Download
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { canViewIntern } from "@/lib/rbac";
 import { completionReportData } from "@/lib/reports";
 import { buildCompletionReport } from "@/lib/pdf";
+import { archiveReportPdf } from "@/lib/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,6 +49,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const slug = data.intern.user.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
   const filename = `internship-completion-${slug || "report"}.pdf`;
+
+  // Keep a copy in object storage so reports survive independently of the app.
+  await archiveReportPdf(id, filename, pdf);
 
   return new NextResponse(new Uint8Array(pdf), {
     headers: {
