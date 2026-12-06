@@ -1,4 +1,4 @@
-# Intern & Project Management Platform
+# Teams
 
 A mobile-responsive Next.js app (installable as a PWA) that replaces Slack-based information
 sharing for intern management. HR, project leads, the CEO and interns share one place for intern

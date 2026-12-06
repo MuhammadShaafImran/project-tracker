@@ -1,12 +1,15 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { hourLabel, type ActivityBucket, type ActivityGrid } from "@/lib/activity";
 
 /**
  * Time-based activity map — one cell per hour of the working day per weekday.
  * Darker cells mean more people logged in (or more hours, depending on the
  * metric). Hovering or focusing a cell reads out its exact value.
+ *
+ * The grid is one tab stop, not eighty-four: arrow keys move between cells
+ * (roving tabindex), Home/End jump to the start and end of the day.
  */
 export function ActivityMap({
   grid,
@@ -24,6 +27,8 @@ export function ActivityMap({
   action?: ReactNode;
 }) {
   const [active, setActive] = useState<{ day: number; hour: number } | null>(null);
+  const [focusAt, setFocusAt] = useState({ day: 0, hour: grid.startHour });
+  const cells = useRef(new Map<string, HTMLButtonElement>());
 
   const hours = Array.from({ length: grid.slots }, (_, index) => grid.startHour + index);
   const max = Math.max(
@@ -65,6 +70,47 @@ export function ActivityMap({
     ? `Peak ${grid.days[best.day].label} ${hourLabel(best.hour)} · ${valueOf(best.bucket)}`
     : "No completed shifts in this range";
 
+  const moveTo = (day: number, hour: number) => {
+    const nextDay = Math.max(0, Math.min(grid.days.length - 1, day));
+    const nextHour = Math.max(grid.startHour, Math.min(grid.startHour + grid.slots - 1, hour));
+    setFocusAt({ day: nextDay, hour: nextHour });
+    setActive({ day: nextDay, hour: nextHour });
+    requestAnimationFrame(() => {
+      cells.current.get(`${nextDay}-${nextHour}`)?.focus();
+    });
+  };
+
+  const onCellKeyDown = (event: KeyboardEvent<HTMLButtonElement>, day: number, hour: number) => {
+    switch (event.key) {
+      case "ArrowRight":
+        event.preventDefault();
+        moveTo(day, hour + 1);
+        break;
+      case "ArrowLeft":
+        event.preventDefault();
+        moveTo(day, hour - 1);
+        break;
+      case "ArrowDown":
+        event.preventDefault();
+        moveTo(day + 1, hour);
+        break;
+      case "ArrowUp":
+        event.preventDefault();
+        moveTo(day - 1, hour);
+        break;
+      case "Home":
+        event.preventDefault();
+        moveTo(day, grid.startHour);
+        break;
+      case "End":
+        event.preventDefault();
+        moveTo(day, grid.startHour + grid.slots - 1);
+        break;
+      default:
+        break;
+    }
+  };
+
   return (
     <section className="card activity-card">
       <header className="activity-head">
@@ -88,7 +134,7 @@ export function ActivityMap({
           className="activity-grid"
           style={{ gridTemplateColumns: `42px repeat(${grid.days.length}, minmax(0, 1fr))` }}
           role="group"
-          aria-label={`${title}: ${grid.loggedHours} hours logged across ${grid.filled} active slots`}
+          aria-label={`${title}: ${grid.loggedHours} hours logged across ${grid.filled} active slots. Use arrow keys to move between hours.`}
         >
           <span aria-hidden="true" />
           {grid.days.map((day) => (
@@ -106,13 +152,20 @@ export function ActivityMap({
                 const bucket = grid.buckets[dayIndex][rowIndex];
                 const empty = (metric === "hours" ? bucket.hours : bucket.people) <= 0;
                 const isActive = active?.day === dayIndex && active?.hour === hour;
+                const isFocusable = focusAt.day === dayIndex && focusAt.hour === hour;
                 return (
                   <button
                     key={`${day.date}-${hour}`}
+                    ref={(node) => {
+                      const key = `${dayIndex}-${hour}`;
+                      if (node) cells.current.set(key, node);
+                      else cells.current.delete(key);
+                    }}
                     type="button"
                     className="activity-cell"
                     data-empty={empty}
                     data-active={isActive}
+                    tabIndex={isFocusable ? 0 : -1}
                     style={{
                       background: shade(bucket),
                       ["--i" as string]: rowIndex * 2 + dayIndex,
@@ -120,8 +173,12 @@ export function ActivityMap({
                     title={`${day.label} ${hourLabel(hour)} · ${valueOf(bucket)}`}
                     aria-label={`${day.label} at ${hourLabel(hour)}: ${valueOf(bucket)}`}
                     onMouseEnter={() => setActive({ day: dayIndex, hour })}
-                    onFocus={() => setActive({ day: dayIndex, hour })}
+                    onFocus={() => {
+                      setFocusAt({ day: dayIndex, hour });
+                      setActive({ day: dayIndex, hour });
+                    }}
                     onClick={() => setActive({ day: dayIndex, hour })}
+                    onKeyDown={(event) => onCellKeyDown(event, dayIndex, hour)}
                   />
                 );
               })}
@@ -142,8 +199,11 @@ export function ActivityMap({
             />
           ))}
           <span>More</span>
+          <span className="activity-keys">Arrow keys to move</span>
         </span>
-        <span className="list-meta activity-readout">{activeLabel ?? peakLabel}</span>
+        <span className="list-meta activity-readout" aria-live="polite">
+          {activeLabel ?? peakLabel}
+        </span>
       </footer>
     </section>
   );

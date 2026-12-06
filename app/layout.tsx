@@ -14,16 +14,16 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Intern Platform",
-    template: "%s · Intern Platform",
+    default: "Teams",
+    template: "%s · Teams",
   },
   description:
     "One workspace for intern records, projects, attendance, leave and performance — replacing scattered Slack threads.",
   manifest: "/manifest.webmanifest",
-  applicationName: "Intern Platform",
+  applicationName: "Teams",
   appleWebApp: {
     capable: true,
-    title: "Intern Platform",
+    title: "Teams",
     statusBarStyle: "default",
   },
   icons: {
@@ -37,7 +37,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#F7F7F5",
+  themeColor: "#F8F7FB",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -63,8 +63,8 @@ export function Shell({
             <LogoMark size={18} />
           </span>
           <span className="brand-text">
-            <span className="brand-name">Intern Platform</span>
-            <span className="brand-sub">Programme workspace</span>
+            <span className="brand-name">Teams</span>
+            <span className="brand-sub">People &amp; project workspace</span>
           </span>
         </Link>
 

@@ -1,8 +1,8 @@
 {
-  "name": "intern-platform",
+  "name": "teams",
   "version": "1.0.0",
   "private": true,
-  "description": "Intern & Project Management Platform",
+  "description": "Teams — people and project workspace",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
