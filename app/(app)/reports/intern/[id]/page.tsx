@@ -60,7 +60,7 @@ export default async function CompletionReportPage({ params }: { params: Params 
       </div>
 
       <div className="report-sheet">
-        <div style={{ borderTop: "3px solid #6b5cff", width: 48, marginBottom: 20 }} />
+        <div style={{ borderTop: "3px solid #141414", width: 48, marginBottom: 20 }} />
         <p className="text-sm text-body" style={{ margin: 0 }}>
           Intern &amp; Project Management
         </p>

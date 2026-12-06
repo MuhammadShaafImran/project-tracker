@@ -99,7 +99,7 @@ export default async function NotificationsPage({
                 style={{
                   padding: "16px 20px",
                   background: notification.readAt ? "#FFFFFF" : "#faf7ff",
-                  borderColor: notification.readAt ? "var(--ink-10)" : "rgba(91,77,245,0.24)",
+                  borderColor: notification.readAt ? "var(--ink-10)" : "rgba(20,20,20,0.18)",
                 }}
               >
                 <div className="row-between" style={{ alignItems: "flex-start" }}>
@@ -108,7 +108,7 @@ export default async function NotificationsPage({
                       {!notification.readAt ? (
                         <span
                           aria-label="Unread"
-                          style={{ width: 7, height: 7, borderRadius: 9999, background: "#6b5cff", flex: "0 0 7px" }}
+                          style={{ width: 7, height: 7, borderRadius: 9999, background: "#141414", flex: "0 0 7px" }}
                         />
                       ) : null}
                       <Badge tone={TONES[notification.type] ?? "neutral"}>

@@ -96,8 +96,8 @@ export function Shell({
               gap: 10,
               padding: 10,
               marginBottom: 8,
-              borderRadius: 16,
-              background: "rgba(91,77,245,0.06)",
+              borderRadius: 12,
+              background: "#f6f6f2",
               flexWrap: "nowrap",
             }}
           >
