@@ -21,7 +21,7 @@ Closes #
 ## How it was verified
 
 - [x] `npm run typecheck` — clean
-- [x] `npm run build` — succeeds; all 24 routes compile
+- [x] `npm run build` — succeeds; all 16 routes compile
 - [x] Manual check of the affected flow (role: HR) — signed in against the Neon branch; dashboard
       renders KPI cards, portfolio donut, task bars and the team-hours area chart from live data;
       performance page renders the radar profile
