@@ -151,7 +151,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Search
                           </Link>
                           {task.milestone ? ` · ${task.milestone.title}` : ""} ·{" "}
                           {task.assignee?.user.name ?? "Unassigned"} · due{" "}
-                          <span style={{ color: late ? "#a8230d" : undefined }}>{formatDate(task.dueDate)}</span>
+                          <span style={{ color: late ? "#b4432f" : undefined }}>{formatDate(task.dueDate)}</span>
                         </p>
                         {task.description ? (
                           <p className="text-sm text-body" style={{ marginTop: 8 }}>

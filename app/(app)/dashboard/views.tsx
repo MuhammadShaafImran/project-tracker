@@ -159,7 +159,7 @@ function PipelinePanel({ data }: { data: DashboardData }) {
                   </span>
                   <span className="list-meta">{step.projectTitle}</span>
                 </span>
-                <span className="list-meta" style={{ color: late ? "#ab372c" : undefined, whiteSpace: "nowrap" }}>
+                <span className="list-meta" style={{ color: late ? "#b4432f" : undefined, whiteSpace: "nowrap" }}>
                   {formatDate(step.dueDate)}
                 </span>
               </Link>
@@ -395,7 +395,7 @@ function RosterTable({
                           <span>
                             {tasks.length}
                             {overdue > 0 ? (
-                              <span className="list-meta" style={{ color: "#ab372c" }}>
+                              <span className="list-meta" style={{ color: "#b4432f" }}>
                                 {" "}· {overdue} overdue
                               </span>
                             ) : null}
@@ -543,7 +543,7 @@ function HeroDonut({ data, label }: { data: DashboardData; label: string }) {
       <DonutChart
         segments={[
           { label: "Delivered", value: data.delivered, tone: "violet" },
-          { label: "Remaining", value: 100 - data.delivered, color: "#ededea" },
+          { label: "Remaining", value: 100 - data.delivered, color: "#ede6e0" },
         ]}
         centerValue={`${data.delivered}%`}
         centerLabel="Delivered"
@@ -558,6 +558,226 @@ function HeroDonut({ data, label }: { data: DashboardData; label: string }) {
   );
 }
 
+/* Overlapping team faces, as in the reference header and card footers. */
+function AvatarRow({ names, more }: { names: string[]; more?: number }) {
+  return (
+    <span className="avatar-row">
+      {names.map((name) => (
+        <span key={name} className="avatar" title={name}>
+          {initials(name)}
+        </span>
+      ))}
+      {more && more > 0 ? <span className="avatar-more">+{more}</span> : null}
+    </span>
+  );
+}
+
+function BoardHead({
+  userName,
+  roleLabel,
+  middle,
+  teamNames,
+  teamMore,
+}: {
+  userName: string;
+  roleLabel: string;
+  middle: string;
+  teamNames: string[];
+  teamMore?: number;
+}) {
+  return (
+    <div className="board-head reveal">
+      <div className="board-greet">
+        <span className="greet-avatar">{initials(userName)}</span>
+        <div style={{ minWidth: 0 }}>
+          <h1 className="dash-title">Hi, {firstNameOf(userName)}!</h1>
+          <p className="board-greet-sub">{roleLabel}</p>
+        </div>
+      </div>
+      <p className="board-head-title">{middle}</p>
+      <div className="board-head-side">
+        <span className="board-head-label">Team</span>
+        <AvatarRow names={teamNames} more={teamMore} />
+      </div>
+    </div>
+  );
+}
+
+/* Left rail: project pill, the big score, and the single yellow card. */
+function RailPanel({ data }: { data: DashboardData }) {
+  const weekHours = Math.round(data.teamHours.reduce((sum, hours) => sum + hours, 0));
+
+  return (
+    <div className="rail">
+      <Link href="/projects" className="rail-project">
+        <span className="rail-project-icon">
+          <Icon name="layers" size={17} />
+        </span>
+        <span className="rail-project-text">
+          <span className="rail-project-title">Portfolio</span>
+          <span className="rail-project-sub">
+            {data.projects.length} projects · {data.liveProjects} live
+          </span>
+        </span>
+        <Icon name="arrowRight" size={15} />
+      </Link>
+
+      <div className="rail-score">
+        <p className="rail-score-value">{data.delivered}%</p>
+        <p className="rail-score-caption">Average completion across the portfolio</p>
+      </div>
+
+      <div className="rail-activity">
+        <div className="rail-activity-head">
+          <p className="rail-activity-title">Project activity</p>
+          <span className="rail-activity-badge">This week</span>
+        </div>
+        <div className="rail-activity-stats">
+          <div>
+            <p className="rail-stat-value">{weekHours}h</p>
+            <p className="rail-stat-label">Logged</p>
+          </div>
+          <div>
+            <p className="rail-stat-value">{data.checkedInToday}</p>
+            <p className="rail-stat-label">Checked in</p>
+          </div>
+          <div>
+            <p className="rail-stat-value">{data.openTaskTotal}</p>
+            <p className="rail-stat-label">Open tasks</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Centre: today's work as a stack of cards. */
+function TodayTasks({ data }: { data: DashboardData }) {
+  const steps = data.pipeline.slice(0, 4);
+  const faces = data.roster.slice(0, 3).map((intern) => intern.user.name);
+
+  if (steps.length === 0) {
+    return <Empty title="Nothing queued" body="Every open task has no due date yet." />;
+  }
+
+  return (
+    <div className="task-stack">
+      {steps.map((step, index) => {
+        const late = step.dueDate ? step.dueDate < data.today : false;
+        return (
+          <article
+            key={`${step.kind}-${step.id}`}
+            className="task-card reveal"
+            style={{ ["--i" as string]: index } as CSSProperties}
+          >
+            <div className="task-card-top">
+              <span className="task-card-icon">
+                <Icon name={step.kind === "task" ? "check" : "flag"} size={16} />
+              </span>
+              <h2 className="task-card-title">{step.title}</h2>
+              <span className="row" style={{ gap: 6 }}>
+                {late ? <Badge tone="danger">High priority</Badge> : null}
+                <Badge tone="warning">{step.kind === "task" ? "Task" : "Checkpoint"}</Badge>
+              </span>
+            </div>
+
+            <div className="task-meta">
+              <div>
+                <p className="task-meta-label">Project</p>
+                <p className="task-meta-value">{step.projectTitle}</p>
+              </div>
+              <div>
+                <p className="task-meta-label">Due</p>
+                <p className="task-meta-value">{formatDate(step.dueDate)}</p>
+              </div>
+              <div>
+                <p className="task-meta-label">Status</p>
+                <p
+                  className="task-meta-value"
+                  style={late ? { color: "var(--color-critical-deep)" } : undefined}
+                >
+                  {late ? "Overdue" : "On track"}
+                </p>
+              </div>
+            </div>
+
+            <div className="task-card-foot">
+              <AvatarRow names={faces} more={data.roster.length - faces.length} />
+              <span className="list-meta">Ready to start?</span>
+              <Link href={`/projects/${step.projectId}`} className="btn btn-primary btn-sm">
+                Open <Icon name="arrowRight" size={13} />
+              </Link>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+/* Right rail: quick requests, then one violet insight card. */
+function QuickRequests({ data }: { data: DashboardData }) {
+  const max = Math.max(1, ...data.teamHours);
+  const weekHours = Math.round(data.teamHours.reduce((sum, hours) => sum + hours, 0));
+  const spark = data.teamHours
+    .map((hours, index) => {
+      const x = data.teamHours.length > 1 ? (index / (data.teamHours.length - 1)) * 100 : 0;
+      const y = 34 - (hours / max) * 30;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <div className="quick">
+      <div className="quick-head">
+        <h2 className="quick-title">Quick requests</h2>
+        <Link href="/leave" className="btn btn-ghost btn-sm">
+          <Icon name="plus" size={13} /> Review
+        </Link>
+      </div>
+
+      {data.pendingLeaveList.length === 0 ? (
+        <p className="list-meta">Nothing waiting for a decision.</p>
+      ) : (
+        <div className="quick-list">
+          {data.pendingLeaveList.slice(0, 3).map((row) => (
+            <Link key={row.id} href="/leave" className="quick-row">
+              <span>
+                {row.internName} · {row.days} day{row.days === 1 ? "" : "s"} from {formatDate(row.startDate)}
+              </span>
+              <Icon name="arrowRight" size={14} />
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <div className="insight-card">
+        <span className="insight-pill">Weekly insight</span>
+        <p className="insight-text">{weekHours}h logged across the team this week.</p>
+        <svg
+          className="insight-spark"
+          viewBox="0 0 100 38"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <polyline
+            points={spark}
+            fill="none"
+            stroke="var(--color-insight)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <Link href="/reports" className="btn btn-outline btn-sm" style={{ alignSelf: "flex-start" }}>
+          Open reports <Icon name="arrowRight" size={13} />
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /* HR — people operations                                                     */
 /* -------------------------------------------------------------------------- */
@@ -567,42 +787,25 @@ export function HrDashboard({ data, userName }: { data: DashboardData; userName:
 
   return (
     <div className="stack">
-      <header className="dash-head reveal">
-        <div className="dash-head-main">
-          <div style={{ minWidth: 0 }}>
-            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-              <span className="chip" style={{ gap: 7 }}>
-                <span className="chart-dot" style={{ background: "#141414" }} />
-                {todayLabel()}
-              </span>
-              <span className="role-chip">HR console</span>
-            </div>
-            <h1 className="dash-title" style={{ marginTop: 14 }}>
-              {greeting()}, {firstNameOf(userName)}
-            </h1>
-            <p className="lede" style={{ marginTop: 12, maxWidth: 560 }}>
-              {data.pendingLeave > 0
-                ? `${data.pendingLeave} leave request${data.pendingLeave === 1 ? "" : "s"} to decide and ${data.missedCheckouts} attendance flag${data.missedCheckouts === 1 ? "" : "s"} to clear.`
-                : `People operations are clear today. ${data.checkedInToday} ${data.checkedInToday === 1 ? "person is" : "people are"} checked in.`}
-            </p>
-            <div className="row" style={{ marginTop: 22, flexWrap: "wrap" }}>
-              <Link href="/interns/new" className="btn btn-primary">
-                <Icon name="plus" size={15} /> Add intern
-              </Link>
-              <Link href="/projects/new" className="btn btn-outline">
-                New project
-              </Link>
-              <Link href="/reports" className="btn btn-ghost">
-                Reports <Icon name="arrowRight" size={14} />
-              </Link>
-            </div>
-          </div>
-          <HeroDonut
-            data={data}
-            label={`Average completion across ${data.projects.length} project${data.projects.length === 1 ? "" : "s"}`}
-          />
-        </div>
-      </header>
+      <BoardHead
+        userName={userName}
+        roleLabel={`HR console · ${todayLabel()}`}
+        middle="Today's tasks"
+        teamNames={data.roster.slice(0, 4).map((intern) => intern.user.name)}
+        teamMore={Math.max(0, data.roster.length - 4)}
+      />
+
+      <p className="lede" style={{ margin: "-8px 0 0", maxWidth: 620 }}>
+        {data.pendingLeave > 0
+          ? `${data.pendingLeave} leave request${data.pendingLeave === 1 ? "" : "s"} to decide and ${data.missedCheckouts} attendance flag${data.missedCheckouts === 1 ? "" : "s"} to clear.`
+          : `People operations are clear today. ${data.checkedInToday} ${data.checkedInToday === 1 ? "person is" : "people are"} checked in.`}
+      </p>
+
+      <div className="dash-board">
+        <RailPanel data={data} />
+        <TodayTasks data={data} />
+        <QuickRequests data={data} />
+      </div>
 
       <div className="dash-kpis">
         <Stat index={0} icon="users" tone="violet" label="Active interns" value={data.activeInterns} note={`${data.roster.length} on record`} href="/interns" />
@@ -610,14 +813,6 @@ export function HrDashboard({ data, userName }: { data: DashboardData; userName:
         <Stat index={2} icon="warning" tone="pink" label="Attendance flags" value={data.missedCheckouts} note="Missed check-outs this week" href="/attendance" />
         <Stat index={3} icon="check" tone="mint" label="Paid / unpaid" value={`${paid} / ${data.roster.length - paid}`} note="Across all records" href="/interns?paid=unpaid" />
         <Stat index={4} icon="layers" tone="peach" label="Live projects" value={data.liveProjects} note={`${data.overdueProjects} past expected date`} href="/projects" />
-      </div>
-
-      <div className="dash-grid">
-        <ActivityPanel
-          data={data}
-          hint={`Check-ins by hour for the week of ${formatDate(data.weekStart)}.`}
-        />
-        <LeavePanel data={data} />
       </div>
 
       <ProjectProgressCanvas
@@ -634,11 +829,14 @@ export function HrDashboard({ data, userName }: { data: DashboardData; userName:
 
       <div className="dash-grid">
         <TaskMixPanel data={data} description="All tasks across every project." />
-        <HoursPanel data={data} />
+        <ActivityPanel
+          data={data}
+          hint={`Check-ins by hour for the week of ${formatDate(data.weekStart)}.`}
+        />
       </div>
 
       <div className="dash-grid">
-        <PipelinePanel data={data} />
+        <HoursPanel data={data} />
         <AttendancePanel data={data} />
       </div>
 
@@ -659,13 +857,17 @@ export function CeoDashboard({ data, userName }: { data: DashboardData; userName
           <div style={{ minWidth: 0 }}>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <span className="chip" style={{ gap: 7 }}>
-                <span className="chart-dot" style={{ background: "#8f7be8" }} />
+                <span className="chart-dot" style={{ background: "#6c63d8" }} />
                 {todayLabel()}
               </span>
               <span className="role-chip">Company overview · read only</span>
             </div>
-            <h1 className="dash-title" style={{ marginTop: 14 }}>
-              {greeting()}, {firstNameOf(userName)}
+            <h1
+              className="dash-title"
+              style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12 }}
+            >
+              <span className="greet-avatar">{initials(userName)}</span>
+              Hi, {firstNameOf(userName)}!
             </h1>
             <p className="lede" style={{ marginTop: 12, maxWidth: 580 }}>
               {data.overdueProjects > 0
@@ -736,13 +938,17 @@ export function LeadDashboard({ data, userName }: { data: DashboardData; userNam
           <div style={{ minWidth: 0 }}>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <span className="chip" style={{ gap: 7 }}>
-                <span className="chart-dot" style={{ background: "#3fae8c" }} />
+                <span className="chart-dot" style={{ background: "#5fa88f" }} />
                 {todayLabel()}
               </span>
               <span className="role-chip">Delivery desk</span>
             </div>
-            <h1 className="dash-title" style={{ marginTop: 14 }}>
-              {greeting()}, {firstNameOf(userName)}
+            <h1
+              className="dash-title"
+              style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12 }}
+            >
+              <span className="greet-avatar">{initials(userName)}</span>
+              Hi, {firstNameOf(userName)}!
             </h1>
             <p className="lede" style={{ marginTop: 12, maxWidth: 560 }}>
               {data.overdueProjects > 0

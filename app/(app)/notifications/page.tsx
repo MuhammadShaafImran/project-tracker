@@ -98,7 +98,7 @@ export default async function NotificationsPage({
                 className="card"
                 style={{
                   padding: "16px 20px",
-                  background: notification.readAt ? "#FFFFFF" : "#faf7ff",
+                  background: notification.readAt ? "#FFFFFF" : "#fbf7f4",
                   borderColor: notification.readAt ? "var(--ink-10)" : "rgba(20,20,20,0.18)",
                 }}
               >

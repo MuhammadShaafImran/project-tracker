@@ -11,7 +11,7 @@ export default function OfflinePage() {
         display: "grid",
         placeItems: "center",
         padding: 24,
-        background: "linear-gradient(160deg, #f8f5ff 0%, #fdf1f8 100%)",
+        background: "linear-gradient(160deg, #fbf7f4 0%, #fbe9e5 100%)",
       }}
     >
       <div className="card" style={{ maxWidth: 420, textAlign: "center" }}>

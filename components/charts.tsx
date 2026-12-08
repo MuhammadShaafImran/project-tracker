@@ -10,13 +10,13 @@
 export type ChartTone = "violet" | "peach" | "mint" | "pink" | "amber" | "ink" | "slate";
 
 export const CHART_COLORS: Record<ChartTone, string> = {
-  violet: "#6f61d8",
-  peach: "#e0a07c",
-  mint: "#3fae8c",
-  pink: "#dba3c5",
-  amber: "#dfb45f",
-  ink: "#1c1c1c",
-  slate: "#d8d8d2",
+  violet: "#6c63d8",
+  peach: "#f6d64e",
+  mint: "#5fa88f",
+  pink: "#e2604a",
+  amber: "#f6d64e",
+  ink: "#141414",
+  slate: "#e0d6ce",
 };
 
 const TONE_ORDER: ChartTone[] = ["violet", "peach", "mint", "pink", "amber", "slate"];
@@ -88,7 +88,7 @@ export function DonutChart({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#efefea"
+          stroke="#ede6e0"
           strokeWidth={thickness}
         />
         <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
@@ -434,7 +434,7 @@ export function RadarChart({
         style={{ maxWidth: size }}
       >
         {rings.map((ring) => (
-          <polygon key={ring} points={polygon(ring)} fill="none" stroke="#e9e9e4" strokeWidth={1} />
+          <polygon key={ring} points={polygon(ring)} fill="none" stroke="#ede6e0" strokeWidth={1} />
         ))}
         {axes.map((axis, index) => {
           const end = point(index, 1);
@@ -445,7 +445,7 @@ export function RadarChart({
               y1={center}
               x2={end.x}
               y2={end.y}
-              stroke="#ecece7"
+              stroke="#ede6e0"
               strokeWidth={1}
             />
           );
@@ -500,7 +500,7 @@ export function StackedBar({
         height,
         borderRadius: 999,
         overflow: "hidden",
-        background: "#efefea",
+        background: "#ede6e0",
       }}
     >
       {total === 0 ? null : (
