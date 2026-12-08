@@ -225,7 +225,7 @@ export default async function ProjectDetailPage({ params }: { params: Params }) 
                                 ) : null}
                                 <p className="list-meta" style={{ marginTop: 4 }}>
                                   {task.assignee?.user.name ?? "Unassigned"} · due{" "}
-                                  <span style={{ color: overdue ? "#a8230d" : undefined }}>{formatDate(task.dueDate)}</span>
+                                  <span style={{ color: overdue ? "#b4432f" : undefined }}>{formatDate(task.dueDate)}</span>
                                 </p>
 
                                 {editable ? (

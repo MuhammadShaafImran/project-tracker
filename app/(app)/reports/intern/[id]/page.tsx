@@ -71,7 +71,7 @@ export default async function CompletionReportPage({ params }: { params: Params 
           {intern.user.name} · {intern.user.email}
         </p>
 
-        <div className="report-grid" style={{ marginTop: 28, padding: "18px 20px", background: "#f7f4fd", borderRadius: 16 }}>
+        <div className="report-grid" style={{ marginTop: 28, padding: "18px 20px", background: "#fbf7f4", borderRadius: 16 }}>
           <div>
             <p className="eyebrow">Tenure</p>
             <p style={{ margin: "4px 0 0", fontWeight: 600 }}>{formatTenure(intern.joiningDate, tenureEnd)}</p>

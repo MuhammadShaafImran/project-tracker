@@ -2,10 +2,10 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf
 import { formatDate, formatTenure } from "@/lib/format";
 
 const INK = rgb(0, 0, 0);
-const BODY = rgb(0.38, 0.365, 0.349); // #615D59
-const MUTED = rgb(0.639, 0.62, 0.596); // #A39E98
-const HAIRLINE = rgb(0.875, 0.863, 0.851); // #DFDCD9
-const BLUE = rgb(0, 0.459, 0.871); // #0075DE
+const BODY = rgb(0.424, 0.4, 0.376); // #6c6660
+const MUTED = rgb(0.612, 0.58, 0.553); // #9c948d
+const HAIRLINE = rgb(0.89, 0.851, 0.82); // #e3d9d1
+const BLUE = rgb(0.424, 0.388, 0.847); // #6c63d8
 
 export type CompletionReportData = {
   name: string;

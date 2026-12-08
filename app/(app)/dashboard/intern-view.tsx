@@ -145,7 +145,7 @@ export async function InternDashboard({ internId }: { internId: string | null })
           <div style={{ minWidth: 0 }}>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <span className="chip" style={{ gap: 7 }}>
-                <span className="chart-dot" style={{ background: "#3fae8c" }} />
+                <span className="chart-dot" style={{ background: "#5fa88f" }} />
                 {todayLabel()}
               </span>
               <span className="role-chip">Intern workspace</span>
@@ -189,7 +189,7 @@ export async function InternDashboard({ internId }: { internId: string | null })
             <DonutChart
               segments={[
                 { label: "Logged", value: weekPercent, tone: "mint" },
-                { label: "Remaining", value: 100 - weekPercent, color: "#ededea" },
+                { label: "Remaining", value: 100 - weekPercent, color: "#ede6e0" },
               ]}
               centerValue={`${weekPercent}%`}
               centerLabel="This week"
@@ -372,12 +372,12 @@ export async function InternDashboard({ internId }: { internId: string | null })
               const record = intern.attendance.find((item) => item.date.getTime() === day.getTime());
               const tone =
                 record?.status === "PRESENT"
-                  ? "#3fae8c"
+                  ? "#5fa88f"
                   : record?.status === "LEAVE"
-                    ? "#e3bb5f"
+                    ? "#f6d64e"
                     : record?.status === "ABSENT"
-                      ? "#de7861"
-                      : "#efefea";
+                      ? "#e2604a"
+                      : "#ede6e0";
               return (
                 <div key={day.toISOString()} style={{ textAlign: "center", flex: 1 }}>
                   <div
