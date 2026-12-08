@@ -316,7 +316,11 @@ export function ProjectProgressCanvas({
 
                         return (
                           <Fragment key={milestone.id}>
-                          <span className="canvas-checkpoint" style={{ left: `${left}%` }}>
+                          <span
+                            className="canvas-checkpoint"
+                            style={{ left: `${left}%` }}
+                            data-row={index % 2}
+                          >
                             <button
                               type="button"
                               className="canvas-node"
